@@ -518,6 +518,7 @@ th.hist-col{background:rgba(232,150,10,.06);border-left:.5px dashed var(--border
     <div class="chip" id="volatility-btn" onclick="toggleVolatility(this)" title="啟用後，隱藏近一個月漲幅介於 -5% 至 +5%（含），以及漲幅 ≥ +50% 或 ≤ -50% 的股票" style="border-color:#d97706;color:#d97706">隱藏大小波動</div>
     <span class="thr">基本面 ≥ <input type="number" id="thr-fund" step="0.1" min="0" placeholder="—" oninput="render()"></span>
     <span class="thr">技術面 ≥ <input type="number" id="thr-tech" step="0.1" min="0" placeholder="—" oninput="render()"></span>
+    <span class="thr">本益比 ≤ <input type="number" id="thr-pe" step="0.1" min="0" placeholder="—" oninput="render()" title="輸入數字後立即依 TTM 本益比篩選；清空則取消篩選"></span>
     <span class="thr">成交額 &gt; <input type="number" id="thr-turnover" step="0.01" min="0" placeholder="數值(億)" oninput="render()" style="width:84px" title="輸入數字後立即依日均成交額篩選；清空則取消篩選"> 億</span>
     <div class="chip" id="xls-btn" onclick="openExportDialog()" style="border-color:#1d9e75;color:#1d9e75">⬇ 匯出 Excel</div>
     <input type="date" id="base-date" onchange="setBaseline(this)" title="回測基準日（清空=今日）" style="font-size:12px;padding:4px 8px;border-radius:var(--r);border:.5px solid #7c5cbf;background:var(--bg);color:var(--text);outline:none;cursor:pointer">
@@ -566,7 +567,7 @@ th.hist-col{background:rgba(232,150,10,.06);border-left:.5px dashed var(--border
 <script>
 const STOCK_CSV = "https://docs.google.com/spreadsheets/d/1a7-82Bi2__vGzbXFV7EsJiugt7e87F36bxox3XjA5dQ/export?format=csv&gid=1374358104";
 const MKT_CSV   = "https://docs.google.com/spreadsheets/d/1IgRRZIwKmQ-9T7od3obIQxw5yvO1sgTzvEAOq40xAUw/export?format=csv&gid=0";
-let TSMC_FUND = 0, TSMC_TOTAL = 0; // 動態從資料讀取台積電分數
+let TSMC_FUND = 0, TSMC_TOTAL = 0, TSMC_PE = 0; // 動態從資料讀取台積電分數與本益比
 
 let STOCKS = [], MKT = { escape:0, charge:0, rows:[] };
 let newsHeatFilter = 'all', aboveOnly = false, dedupMode = false, hideSmallExtremeVolatility = false, sortK = 'total', sortD = -1;
@@ -657,14 +658,16 @@ function finalizeWeightedScores() {
   if (tsmc) {
     TSMC_FUND = tsmc.fund;
     TSMC_TOTAL = tsmc.total;
+    TSMC_PE = tsmc.pe;
   } else {
     TSMC_FUND = 7.0;
     TSMC_TOTAL = 11.0;
+    TSMC_PE = 0;
   }
 
   const tsmcBadge = document.querySelector('.badge');
   if (tsmcBadge && tsmc) {
-    tsmcBadge.textContent = '台積電 基本面' + TSMC_FUND.toFixed(1) + ' 總分' + TSMC_TOTAL.toFixed(1);
+    tsmcBadge.textContent = '台積電 基本面' + TSMC_FUND.toFixed(1) + ' 總分' + TSMC_TOTAL.toFixed(1) + ' 本益比' + (TSMC_PE > 0 ? TSMC_PE.toFixed(1) : '—');
   }
 
   SCORE_READY = true;
@@ -1059,6 +1062,14 @@ function getRows() {
     if (aboveOnly && (r.fund < TSMC_FUND || r.total < TSMC_TOTAL)) return false;
     if (minFund !== null && r.fund < minFund) return false;
     if (minTech !== null && r.tech < minTech) return false;
+    const peInput = document.getElementById('thr-pe');
+    const maxPERaw = peInput ? peInput.value.trim() : '';
+    // 本益比上限篩選：只保留有有效 TTM 本益比且不高於輸入值的股票。
+    if (maxPERaw !== '') {
+      const maxPE = Number(maxPERaw);
+      if (!Number.isFinite(maxPE) || maxPE < 0) return false;
+      if (!Number.isFinite(r.pe) || r.pe <= 0 || r.pe > maxPE) return false;
+    }
     if (q && !r.name.toLowerCase().includes(q) && !r.code.toLowerCase().includes(q) && !r.sector.toLowerCase().includes(q)) return false;
     return true;
   });
