@@ -529,7 +529,7 @@ th.hist-col{background:rgba(232,150,10,.06);border-left:.5px dashed var(--border
       <option value="today">與今日對比</option>
     </select>
     <span id="cmp-status" style="font-size:11px;color:var(--text3);align-self:center"></span>
-    <div class="srch"><input id="q" placeholder="搜尋名稱或代號..." oninput="render()"></div>
+    <div class="srch"><input id="q" placeholder="搜尋名稱、代號或產業..." oninput="render()"></div>
   </div>
   <div id="total-info" class="info-pop">
     <b>總分計算方式</b><br>
@@ -543,7 +543,7 @@ th.hist-col{background:rgba(232,150,10,.06);border-left:.5px dashed var(--border
       <thead id="thead-row"><tr>
         <th onclick="sort('name')">名稱</th>
         <th onclick="sort('code')">代號</th>
-        <th onclick="sort('sector')">產業</th>
+        <th onclick="sort('industry')">產業</th><th onclick="sort('sector')">細產業</th>
         <th onclick="sort('newsHeat')">新聞熱度</th>
         <th onclick="sort('price')">股價</th>
         <th onclick="sort('fund')">基本面分</th>
@@ -1074,7 +1074,7 @@ function getRows() {
       if (pe5yMode === 'below' && r.pe >= r.pe5y) return false;
       if (pe5yMode === 'above' && r.pe <= r.pe5y) return false;
     }
-    if (q && !r.name.toLowerCase().includes(q) && !r.code.toLowerCase().includes(q) && !r.sector.toLowerCase().includes(q)) return false;
+    if (q && !r.name.toLowerCase().includes(q) && !r.code.toLowerCase().includes(q) && !r.sector.toLowerCase().includes(q) && !r.industry.toLowerCase().includes(q)) return false;
     return true;
   });
   if (dedupMode) {
@@ -1101,7 +1101,7 @@ function buildHead() {
   document.getElementById('thead-row').innerHTML = '<tr>' +
     '<th onclick="sort(\'name\')">名稱</th>' +
     '<th onclick="sort(\'code\')">代號</th>' +
-    '<th onclick="sort(\'sector\')">產業</th>' +
+    '<th onclick="sort(\'industry\')">產業</th><th onclick="sort(\'sector\')">細產業</th>' +
     '<th onclick="sort(\'newsHeat\')">新聞熱度</th>' +
     '<th onclick="sort(\'price\')">股價</th>' + (h ? '<th class="hist-col">今日股價／漲跌%</th>' : '') +
     '<th onclick="sort(\'fund\')">基本面分</th>' +
@@ -1110,6 +1110,7 @@ function buildHead() {
     '<th onclick="sort(\'kline\')">K線分</th>' +
     '<th onclick="sort(\'group\')">族群分</th>' +
     '<th onclick="sort(\'pe\')">本益比</th>' + (h ? '<th class="hist-col">今日本益比</th>' : '') +
+    '<th onclick="sort(\'pe5y\')">近5年平均PE</th>' +
     '<th onclick="sort(\'price_chg\')">近1月漲跌%</th>' +
     '<th onclick="sort(\'avg_turnover\')">日均成交額(億)</th>' + (h ? '<th class="hist-col">今日日均成交額(億)</th>' : '') +
     '</tr>';
@@ -1140,7 +1141,7 @@ function render() {
   buildHead();
   const rows = getRows();
   if (!rows.length) {
-    document.getElementById('tbl').innerHTML = '<tr><td colspan="' + (compareMode !== 'none' ? 19 : 14) + '" style="padding:2rem;text-align:center;color:var(--text3)">沒有符合條件的資料</td></tr>';
+    document.getElementById('tbl').innerHTML = '<tr><td colspan="' + (compareMode !== 'none' ? 20 : 15) + '" style="padding:2rem;text-align:center;color:var(--text3)">沒有符合條件的資料</td></tr>';
     return;
   }
   const maxF   = Math.max(...rows.map(r => r.fund), TSMC_FUND + 1);
@@ -1160,6 +1161,7 @@ function render() {
     return '<tr>' +
       '<td style="font-weight:500" title="' + r.name + '">' + r.name + '</td>' +
       '<td style="color:var(--text2)">' + r.code + '</td>' +
+      '<td title="' + r.industry + '">' + r.industry + '</td>' +
       '<td title="' + r.sector + '">' + r.sector + '</td>' +
       '<td class="' + wtCls + '">' + r.newsHeatRaw + '</td>' +
       '<td style="font-weight:500">' + (r.price > 0 ? r.price.toLocaleString() : '—') + '</td>' + histCell(r, 'price') +
@@ -1801,6 +1803,209 @@ function parseTurnoverValue(value){
   return Number.isFinite(valueNum) ? valueNum : NaN;
 }
 
+const industryBySector = new Map(Object.entries({
+  "ASIC": "客製化晶片",
+  "CXL": "伺服器及運算晶片",
+  "伺服器IC": "CPU平台供應鏈",
+  "矽智財": "客製化晶片",
+  "產險": "金融業務待拆",
+  "PANCAKE": "穿戴光學",
+  "XR": "穿戴光學",
+  "光學鏡頭": "成像光學",
+  "AI互連": "高速互連",
+  "OSA": "光通訊",
+  "光學元件": "光通訊",
+  "光封測": "光通訊",
+  "光模組": "光通訊",
+  "晶粒材料": "光通訊",
+  "光電": "太陽能",
+  "綠能": "太陽能、電池供應鏈",
+  "綠能環保": "水處理",
+  "GaN": "化合物與功率半導體",
+  "MOSFET": "化合物與功率半導體",
+  "SIC": "化合物與功率半導體",
+  "二極體": "化合物與功率半導體",
+  "砷化鎵": "化合物與功率半導體",
+  "影視文創": "娛樂內容",
+  "遊戲娛樂": "娛樂內容",
+  "安防監控": "安防監控",
+  "ABF": "封裝與測試、電路板與基板",
+  "TGV": "電路板與基板",
+  "DDIC封測": "封裝與測試",
+  "IC測試": "封裝與測試",
+  "OSAT": "封裝與測試",
+  "SLT": "封裝與測試",
+  "先進封裝": "封裝與測試",
+  "封裝化學材料": "封裝測試",
+  "導線架": "封裝測試",
+  "測試耗材": "封裝與測試",
+  "測試設備": "封裝與測試",
+  "通用封裝": "封裝與測試",
+  "組裝基台": "封裝與測試",
+  "AOI": "封裝與測試",
+  "EDGE": "邊緣運算",
+  "工具機": "機器人與自動化",
+  "工業系統": "機器人與自動化",
+  "智慧工廠": "機器人與自動化",
+  "機器人": "機器人與自動化",
+  "康寧": "康寧相關題材",
+  "廠務化學品": "建廠與廠務",
+  "無塵室": "建廠與廠務",
+  "超純水": "建廠與廠務、水處理",
+  "MEMS": "微機電",
+  "融資租賃": "銀行授信",
+  "銀行": "銀行授信",
+  "MCU": "控制晶片",
+  "微控制器IC": "控制晶片",
+  "數位支付": "消費通路",
+  "CDU": "散熱",
+  "伺服器風扇": "散熱",
+  "散熱": "散熱",
+  "散熱整合": "散熱",
+  "浸沒式冷卻": "散熱",
+  "消費電子散熱": "散熱",
+  "液冷機櫃": "散熱",
+  "熱導管": "散熱",
+  "風扇": "散熱",
+  "散裝航運": "散裝航運",
+  "觀光": "旅遊餐飲",
+  "餐飲": "旅遊餐飲",
+  "清潔用品": "日用消費品",
+  "美容保養": "日用消費品",
+  "磊晶": "化合物與功率半導體、矽晶圓材料",
+  "光阻材料": "晶圓製程材料",
+  "再生晶圓": "矽晶圓材料",
+  "半導體耗材": "晶圓製程材料",
+  "晶圓": "矽晶圓材料",
+  "濺鍍靶材": "晶圓製程材料",
+  "特氣": "晶圓製程材料",
+  "AMHS": "晶圓製程設備",
+  "CMP": "晶圓製程設備",
+  "FOUP": "晶圓製程設備",
+  "乾製程": "晶圓製程設備",
+  "濕製程": "晶圓製程設備",
+  "熱處理": "封裝與測試",
+  "製程設備": "晶圓製程設備",
+  "製程量測": "封裝與測試、晶圓製程設備",
+  "先進製程": "晶圓代工",
+  "成熟製程": "晶圓代工",
+  "其它IC": "顯示器供應鏈",
+  "機櫃器材": "機構件與機櫃",
+  "滑軌": "精密機構件",
+  "金屬機殼": "精密機構件",
+  "電機": "機電設備",
+  "汽車": "汽車供應鏈",
+  "車用IC": "汽車供應鏈",
+  "OBM": "個人電腦",
+  "ODM": "伺服器整機、電子代工",
+  "SMT EMS": "電子代工",
+  "手機": "手機供應鏈",
+  "消費電子": "手機供應鏈",
+  "電腦": "個人電腦",
+  "加油站": "燃料供應與配送",
+  "土建工程": "營建地產",
+  "建設": "營建地產",
+  "水泥": "營建與建材",
+  "玻璃": "電路板與基板",
+  "回收業": "環境服務",
+  "生命禮儀": "生命禮儀",
+  "中西藥": "學名藥、新藥研發、製藥代工",
+  "生技": "新藥研發、製藥代工",
+  "化工": "石化原料",
+  "橡膠": "石化與工業材料",
+  "石化": "石化原料",
+  "絕緣塑化材料": "石化原料",
+  "石英": "石英頻率元件",
+  "包材印刷": "紙材與包裝",
+  "紙": "紙材與包裝",
+  "成衣": "紡織成衣",
+  "機能布": "紡織成衣",
+  "紡織": "紡織成衣",
+  "紡織原料": "紡織成衣",
+  "傳輸IC": "網通與運算晶片",
+  "網通IC": "網通與運算晶片",
+  "網通設備": "網路設備",
+  "訊號IC": "類比晶片",
+  "通訊代理": "電子零組件通路",
+  "航太": "國防軍工",
+  "空運": "航空運輸",
+  "衛星地面站": "衛星通訊",
+  "衛星封測整合": "衛星通訊",
+  "衛星材料": "衛星通訊",
+  "衛星模組": "衛星通訊",
+  "衛星終端設備": "衛星通訊",
+  "MLCC": "被動元件",
+  "電容材料": "被動元件",
+  "電感": "被動元件",
+  "電解電容": "被動元件",
+  "電阻": "被動元件",
+  "DRAM IC": "記憶體大產業",
+  "HBM代理": "記憶體大產業",
+  "HBM測試": "記憶體大產業",
+  "HBM耗材": "記憶體大產業",
+  "HBM設備": "封裝與測試、記憶體大產業",
+  "伺服器SSD": "記憶體大產業",
+  "工業記憶體": "記憶體大產業",
+  "記憶體": "記憶體大產業",
+  "記憶體IC": "記憶體大產業",
+  "記憶體封裝": "封裝與測試、記憶體大產業",
+  "記憶體模組": "記憶體大產業",
+  "記憶體通路": "記憶體大產業",
+  "證券": "金融業務待拆",
+  "集裝航運": "貨櫃航運",
+  "報關行": "貨運與物流",
+  "港口物流": "貨運與物流",
+  "物流": "貨運與物流",
+  "資安": "資安",
+  "資安硬體": "資安",
+  "資安軟體": "資安",
+  "居家生活": "通路消費",
+  "販賣機": "通路消費",
+  "零售": "消費通路",
+  "電商": "消費通路",
+  "工用連接器": "連接器",
+  "車用連接": "汽車供應鏈",
+  "通用連接器": "高速互連",
+  "運動用品": "自行車",
+  "高爾夫": "運動消費",
+  "手術號材": "醫療器材",
+  "血糖機": "診斷與檢測",
+  "醫療": "醫療電子",
+  "表面處理": "鋼材與加工",
+  "鋼鐵": "鋼材與加工",
+  "陶瓷基板": "陶瓷基板",
+  "雲端服務": "雲端服務",
+  "電信": "電信服務",
+  "IC通路": "電子零組件通路",
+  "BBU": "電池供應鏈",
+  "消費性電源IC": "類比晶片",
+  "電源IC": "類比晶片",
+  "電源代理": "電子零組件通路",
+  "電源供應器": "電力轉換",
+  "重電": "電網設備",
+  "電線電纜": "電網設備",
+  "CCL": "電路板與基板",
+  "CCL材料": "電路板與基板",
+  "FCCL": "電路板與基板",
+  "PCB": "電路板與基板",
+  "PCB輔材": "電路板與基板",
+  "玻纖": "電路板與基板",
+  "車用PCB": "汽車供應鏈、電路板與基板",
+  "軟板": "電路板與基板",
+  "通用PCB": "電路板與基板",
+  "電解銅箔": "電路板與基板",
+  "OLED IC": "顯示器供應鏈",
+  "電子紙": "顯示器",
+  "面板": "顯示器供應鏈",
+  "面板原料": "顯示器供應鏈",
+  "農牧食品": "食品",
+  "食品加工": "食品"
+}));
+
+function lookupIndustry(sector) {
+  return industryBySector.get(String(sector ?? "").trim()) ?? "待分類";
+}
+
 function parseStockCSVRows(text){
   const parsed=Papa.parse(text,{header:false,skipEmptyLines:true}), all=parsed.data||[];
   if(all.length<2)return[];
@@ -1823,6 +2028,7 @@ function parseStockCSVRows(text){
   return all.slice(1).map(row=>{
     const name=col(row,'名稱');
     if(!name)return null;
+    const sector=col(row,'類別')||String(row[0]||'').trim();
     const w=col(row,'新聞熱度','類別加權');
     const monthChange=col(row,'近一個月漲幅');
     const headerTurnover=turnoverHeaderIndex>=0 ? String(row[turnoverHeaderIndex]??'').trim() : '';
@@ -1832,7 +2038,8 @@ function parseStockCSVRows(text){
     return {
       name,
       code:col(row,'代號'),
-      sector:col(row,'類別')||String(row[0]||'').trim(),
+      sector,
+      industry:lookupIndustry(sector),
       newsHeat:n(w),
       newsHeatRaw:w||'1',
       fund:n(col(row,'基本面分')),
@@ -1944,12 +2151,13 @@ function buildDailyExportSheet({label,status,marketReturn,stockText,persistence}
   });
 
   // 原始欄位全部保留，再追加匯出計算欄位。
-  const calcHeaders=['匯出_市場情況','匯出_市場近一個月漲跌','匯出_新聞熱度分數','匯出_新總分','匯出_評分模式'];
+  const calcHeaders=['產業','匯出_市場情況','匯出_市場近一個月漲跌','匯出_新聞熱度分數','匯出_新總分','匯出_評分模式'];
   const stockHeaderRow=raw.headers.concat(calcHeaders);
   const stockRows=raw.rows.map(row=>{
     const key=exportCell(row,raw.index,'代號')+'|'+exportCell(row,raw.index,'名稱');
     const r=byCode.get(key);
     return row.concat([
+      lookupIndustry(exportCell(row,raw.index,'類別') || row[0]),
       status||'',
       Number.isFinite(marketReturn)?marketReturn.toFixed(2)+'%':'',
       r?.newsHeatScore??'',
