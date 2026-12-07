@@ -1654,6 +1654,23 @@ async function loadPersistence(force = false) {
   }
 }
 
+// 與今日比較時，從今天的前一天開始往回找，避免盤中尚未產生今日分頁時失敗。
+// 例如 2026/12/07（週一）尚未收盤，會自動略過週末並抓取 2026/12/04（週五）。
+async function fetchLatestCompletedSheet() {
+  const d = new Date();
+  d.setHours(12, 0, 0, 0);
+  d.setDate(d.getDate() - 1);
+  for (let offset = 0; offset < 30; offset++) {
+    const candidate = new Date(d);
+    candidate.setDate(d.getDate() - offset);
+    const dow = candidate.getDay();
+    if (dow === 0 || dow === 6) continue;
+    const got = await fetchSheetForDate(candidate);
+    if (got) return { text: got.text, sheetName: got.sheetName, dateObj: candidate };
+  }
+  return null;
+}
+
 async function setCompare(sel) {
   const status = document.getElementById('cmp-status');
   if (sel.value !== 'today') {
@@ -1662,10 +1679,10 @@ async function setCompare(sel) {
   if (!BASE_DATE || new Date(BASE_DATE).setHours(0,0,0,0) >= new Date().setHours(0,0,0,0)) {
     status.textContent = '請先選擇過去的基準日'; sel.value = '0'; return;
   }
-  status.textContent = '⏳ 載入今日資料...';
-  const today = await fetchSheetByDate(new Date());
+  status.textContent = '⏳ 正在尋找最近一筆已完成交易日資料...';
+  const today = await fetchLatestCompletedSheet();
   if (!today) {
-    status.textContent = '找不到今日資料'; sel.value = '0'; compareMode = 'none'; HIST = null; render(); return;
+    status.textContent = '找不到最近可用的交易日資料'; sel.value = '0'; compareMode = 'none'; HIST = null; render(); return;
   }
   const parsed = Papa.parse(today.text, { header: false, skipEmptyLines: true });
   const rows = parsed.data || [];
@@ -1698,7 +1715,7 @@ async function setCompare(sel) {
     };
   });
   HIST = map; histDateLabel = today.sheetName; compareMode = 'compare';
-  status.textContent = '今日資料：' + histDateLabel;
+  status.textContent = '最近交易日資料：' + histDateLabel;
   render();
 }
 
