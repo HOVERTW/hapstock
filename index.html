@@ -519,16 +519,14 @@ th.hist-col{background:rgba(232,150,10,.06);border-left:.5px dashed var(--border
     <span class="thr">基本面 ≥ <input type="number" id="thr-fund" step="0.1" min="0" placeholder="—" oninput="render()"></span>
     <span class="thr">技術面 ≥ <input type="number" id="thr-tech" step="0.1" min="0" placeholder="—" oninput="render()"></span>
     <span class="thr">本益比 ≤ <input type="number" id="thr-pe" step="0.1" min="0" placeholder="—" oninput="render()" title="輸入數字後立即依 TTM 本益比篩選；清空則取消篩選"></span>
+    <span class="thr">PE 相對五年均值 <select id="pe5y-mode" onchange="render()" style="font-size:12px;padding:3px 5px;border-radius:var(--r);border:.5px solid var(--border2);background:var(--bg);color:var(--text)"><option value="any">不限</option><option value="below">低於近五年平均</option><option value="above">高於近五年平均</option></select></span>
     <span class="thr">成交額 &gt; <input type="number" id="thr-turnover" step="0.01" min="0" placeholder="數值(億)" oninput="render()" style="width:84px" title="輸入數字後立即依日均成交額篩選；清空則取消篩選"> 億</span>
     <div class="chip" id="xls-btn" onclick="openExportDialog()" style="border-color:#1d9e75;color:#1d9e75">⬇ 匯出 Excel</div>
     <input type="date" id="base-date" onchange="setBaseline(this)" title="回測基準日（清空=今日）" style="font-size:12px;padding:4px 8px;border-radius:var(--r);border:.5px solid #7c5cbf;background:var(--bg);color:var(--text);outline:none;cursor:pointer">
     <span id="base-status" style="font-size:11px;color:var(--text3);align-self:center"></span>
     <select id="cmp-select" onchange="setCompare(this)" style="font-size:12px;padding:5px 10px;border-radius:var(--r);border:.5px solid #e8960a;background:var(--bg);color:#e8960a;cursor:pointer;outline:none">
       <option value="0">📅 不對比</option>
-      <option value="7">對比 1週前</option>
-      <option value="14">對比 2週前</option>
-      <option value="30">對比 1個月前</option>
-      <option value="45">對比 45天前</option>
+      <option value="today">與今日對比</option>
     </select>
     <span id="cmp-status" style="font-size:11px;color:var(--text3);align-self:center"></span>
     <div class="srch"><input id="q" placeholder="搜尋名稱或代號..." oninput="render()"></div>
@@ -1070,6 +1068,12 @@ function getRows() {
       if (!Number.isFinite(maxPE) || maxPE < 0) return false;
       if (!Number.isFinite(r.pe) || r.pe <= 0 || r.pe > maxPE) return false;
     }
+    const pe5yMode = (document.getElementById('pe5y-mode') || {}).value || 'any';
+    if (pe5yMode !== 'any') {
+      if (!(r.pe > 0) || !(r.pe5y > 0)) return false;
+      if (pe5yMode === 'below' && r.pe >= r.pe5y) return false;
+      if (pe5yMode === 'above' && r.pe <= r.pe5y) return false;
+    }
     if (q && !r.name.toLowerCase().includes(q) && !r.code.toLowerCase().includes(q) && !r.sector.toLowerCase().includes(q)) return false;
     return true;
   });
@@ -1093,22 +1097,21 @@ function getRows() {
 
 function buildHead() {
   const h = compareMode !== 'none';
-  const hist = (label) => h ? '<th class="hist-col">' + label + '<br>(' + histDateLabel + ')</th>' : '';
+  const hist = (label) => h ? '<th class="hist-col">今日 ' + label + '</th>' : '';
   document.getElementById('thead-row').innerHTML = '<tr>' +
     '<th onclick="sort(\'name\')">名稱</th>' +
     '<th onclick="sort(\'code\')">代號</th>' +
     '<th onclick="sort(\'sector\')">產業</th>' +
     '<th onclick="sort(\'newsHeat\')">新聞熱度</th>' +
-    '<th onclick="sort(\'price\')">股價</th>' +
-    '<th onclick="sort(\'fund\')">基本面分</th>' + hist('基本面') +
-    '<th onclick="sort(\'tech\')">技術籌碼分</th>' +
-    '<th onclick="sort(\'total\')">總分</th>' +
+    '<th onclick="sort(\'price\')">股價</th>' + (h ? '<th class="hist-col">今日股價／漲跌%</th>' : '') +
+    '<th onclick="sort(\'fund\')">基本面分</th>' +
+    '<th onclick="sort(\'tech\')">技術籌碼分</th>' + (h ? '<th class="hist-col">今日技術面分</th>' : '') +
+    '<th onclick="sort(\'total\')">總分</th>' + (h ? '<th class="hist-col">今日總分</th>' : '') +
     '<th onclick="sort(\'kline\')">K線分</th>' +
     '<th onclick="sort(\'group\')">族群分</th>' +
-    '<th onclick="sort(\'pe\')">本益比</th>' +
-    '<th onclick="sort(\'pe5y\')">近5年平均PE</th>' +
+    '<th onclick="sort(\'pe\')">本益比</th>' + (h ? '<th class="hist-col">今日本益比</th>' : '') +
     '<th onclick="sort(\'price_chg\')">近1月漲跌%</th>' +
-    '<th onclick="sort(\'avg_turnover\')">日均成交額(億)</th>' +
+    '<th onclick="sort(\'avg_turnover\')">日均成交額(億)</th>' + (h ? '<th class="hist-col">今日日均成交額(億)</th>' : '') +
     '</tr>';
   // restore sort indicator
   document.querySelectorAll('#thead-row th').forEach(th => {
@@ -1120,12 +1123,15 @@ function buildHead() {
 function histCell(r, field) {
   if (compareMode === 'none') return '';
   const old = HIST ? HIST[r.code + '|' + r.sector] : null;
-  if (!old) return '<td class="hist-col">—</td>';
-  let v = old[field];
-  if (field === 'newsHeat') return '<td class="hist-col">' + (v || '—') + '</td>';
-  if (field === 'price')  return '<td class="hist-col">' + (v > 0 ? v.toLocaleString() : '—') + '</td>';
-  if (field === 'pe')     return '<td class="hist-col">' + (v > 0 ? v.toFixed(1) : '—') + '</td>';
-  return '<td class="hist-col">' + (v !== 0 ? v.toFixed(1) : '—') + '</td>';
+  if (!old || !Number.isFinite(old[field])) return '<td class="hist-col">—</td>';
+  const v = old[field];
+  if (field === 'price') {
+    const pct = r.price > 0 ? (v / r.price - 1) * 100 : NaN;
+    const color = Number.isFinite(pct) ? (pct > 0 ? 'var(--green)' : pct < 0 ? 'var(--red)' : 'var(--text3)') : 'var(--text3)';
+    return '<td class="hist-col" style="font-weight:600;color:' + color + '">' + v.toLocaleString() + (Number.isFinite(pct) ? '<br>' + (pct > 0 ? '+' : '') + pct.toFixed(2) + '%' : '') + '</td>';
+  }
+  const digits = field === 'turnover' ? 2 : 1;
+  return '<td class="hist-col">' + (v > 0 ? v.toFixed(digits) : '—') + '</td>';
 }
 
 function render() {
@@ -1134,7 +1140,7 @@ function render() {
   buildHead();
   const rows = getRows();
   if (!rows.length) {
-    document.getElementById('tbl').innerHTML = '<tr><td colspan="' + (compareMode !== 'none' ? 15 : 14) + '" style="padding:2rem;text-align:center;color:var(--text3)">沒有符合條件的資料</td></tr>';
+    document.getElementById('tbl').innerHTML = '<tr><td colspan="' + (compareMode !== 'none' ? 19 : 14) + '" style="padding:2rem;text-align:center;color:var(--text3)">沒有符合條件的資料</td></tr>';
     return;
   }
   const maxF   = Math.max(...rows.map(r => r.fund), TSMC_FUND + 1);
@@ -1156,16 +1162,16 @@ function render() {
       '<td style="color:var(--text2)">' + r.code + '</td>' +
       '<td title="' + r.sector + '">' + r.sector + '</td>' +
       '<td class="' + wtCls + '">' + r.newsHeatRaw + '</td>' +
-      '<td style="font-weight:500">' + (r.price > 0 ? r.price.toLocaleString() : '—') + '</td>' +
-      '<td><div class="sc"><span class="' + fundCls + '">' + fundIcon + r.fund.toFixed(1) + '</span><div class="bar"><div class="bf" style="width:' + pF + '%;background:' + (above ? 'var(--green)' : 'var(--blue)') + '"></div></div></div></td>' + histCell(r, 'fund') +
-      '<td><div class="sc"><span style="color:var(--purple)">' + r.tech.toFixed(1) + '</span><div class="bar"><div class="bf" style="width:' + pT + '%;background:var(--purple)"></div></div></div></td>' +
-      '<td><div class="sc"><span style="font-weight:500">' + r.total.toFixed(1) + '</span><div class="bar"><div class="bf" style="width:' + pTot + '%;background:var(--gold)"></div></div></div></td>' +
+      '<td style="font-weight:500">' + (r.price > 0 ? r.price.toLocaleString() : '—') + '</td>' + histCell(r, 'price') +
+      '<td><div class="sc"><span class="' + fundCls + '">' + fundIcon + r.fund.toFixed(1) + '</span><div class="bar"><div class="bf" style="width:' + pF + '%;background:' + (above ? 'var(--green)' : 'var(--blue)') + '"></div></div></div></td>' +
+      '<td><div class="sc"><span style="color:var(--purple)">' + r.tech.toFixed(1) + '</span><div class="bar"><div class="bf" style="width:' + pT + '%;background:var(--purple)"></div></div></div></td>' + histCell(r, 'tech') +
+      '<td><div class="sc"><span style="font-weight:500">' + r.total.toFixed(1) + '</span><div class="bar"><div class="bf" style="width:' + pTot + '%;background:var(--gold)"></div></div></div></td>' + histCell(r, 'total') +
       '<td style="color:var(--text2)">' + r.kline.toFixed(1) + '</td>' +
       '<td style="' + grpStyle + '">' + r.group.toFixed(1) + '</td>' +
-      '<td style="color:var(--text2)">' + (r.pe > 0 ? r.pe.toFixed(1) : '—') + '</td>' +
+      '<td style="color:var(--text2)">' + (r.pe > 0 ? r.pe.toFixed(1) : '—') + '</td>' + histCell(r, 'pe') +
       '<td style="color:var(--text3)">' + (r.pe5y > 0 ? r.pe5y.toFixed(1) : '—') + '</td>' +
       '<td style="font-weight:500;color:' + (r.price_chg > 0 ? 'var(--green)' : r.price_chg < 0 ? 'var(--red)' : 'var(--text3)') + '">' + (r.price_chg !== 0 ? (r.price_chg > 0 ? '+' : '') + r.price_chg.toFixed(1) + '%' : '—') + '</td>' +
-      '<td style="color:var(--text2);text-align:right;font-variant-numeric:tabular-nums">' + (r.avg_turnover > 0 ? r.avg_turnover.toLocaleString('zh-TW', { maximumFractionDigits: 2 }) : '—') + '</td>' +
+      '<td style="color:var(--text2);text-align:right;font-variant-numeric:tabular-nums">' + (r.avg_turnover > 0 ? r.avg_turnover.toLocaleString('zh-TW', { maximumFractionDigits: 2 }) : '—') + '</td>' + histCell(r, 'turnover') +
       '</tr>';
   }).join('');
 }
@@ -1649,29 +1655,50 @@ async function loadPersistence(force = false) {
 }
 
 async function setCompare(sel) {
-  const days = parseInt(sel.value);
   const status = document.getElementById('cmp-status');
-  if (!days) {
-    compareMode = 'none';
-    HIST = null;
-    status.textContent = '';
-    render();
-    return;
+  if (sel.value !== 'today') {
+    compareMode = 'none'; HIST = null; status.textContent = ''; render(); return;
   }
-  status.textContent = '⏳ 載入中...';
-  const map = await fetchHistory(days);
-  if (!map) {
-    status.textContent = '找不到該期間的歷史資料';
-    sel.value = '0';
-    compareMode = 'none';
-    HIST = null;
-    setTimeout(function(){ status.textContent = ''; }, 3000);
-    render();
-    return;
+  if (!BASE_DATE || new Date(BASE_DATE).setHours(0,0,0,0) >= new Date().setHours(0,0,0,0)) {
+    status.textContent = '請先選擇過去的基準日'; sel.value = '0'; return;
   }
-  compareMode = 'compare';
-  HIST = map;
-  status.textContent = 'vs ' + histDateLabel;
+  status.textContent = '⏳ 載入今日資料...';
+  const today = await fetchSheetByDate(new Date());
+  if (!today) {
+    status.textContent = '找不到今日資料'; sel.value = '0'; compareMode = 'none'; HIST = null; render(); return;
+  }
+  const parsed = Papa.parse(today.text, { header: false, skipEmptyLines: true });
+  const rows = parsed.data || [];
+  if (rows.length < 2) { status.textContent = '今日資料格式錯誤'; sel.value = '0'; return; }
+  const hd = rows[0], hi = {};
+  hd.forEach((h, i) => { if (h && h.trim()) hi[h.trim()] = i; });
+  const get = (row, ...names) => {
+    for (const name of names) if (hi[name] !== undefined) return String(row[hi[name]] ?? '').trim();
+    return '';
+  };
+  const map = {};
+  rows.slice(1).forEach(row => {
+    const code = get(row, '代號');
+    const sector = get(row, '類別') || String(row[0] || '').trim();
+    if (!code) return;
+    const fund = n(get(row, '基本面分'));
+    const tech = n(get(row, '技術籌碼分'));
+    const heatRaw = get(row, '新聞熱度', '類別加權') || '1';
+    const heat = n(heatRaw) || 1;
+    const mode = MARKET_STATUS === '延續' ? '延續' : '盤整';
+    const factor = newsHeatFactor(heat, mode);
+    const total = (fund * (mode === '延續' ? 0.7 : 0.8) + tech * (mode === '延續' ? 0.3 : 0.2)) * factor;
+    const turnoverRaw = get(row, '日均成交額(億)', '日均成交額(億元)') || String(row[62] ?? '').trim();
+    map[code + '|' + sector] = {
+      price: n(get(row, '當日股價')),
+      tech,
+      total,
+      pe: n(get(row, 'TTM', '本益比')),
+      turnover: parseTurnoverValue(turnoverRaw)
+    };
+  });
+  HIST = map; histDateLabel = today.sheetName; compareMode = 'compare';
+  status.textContent = '今日資料：' + histDateLabel;
   render();
 }
 
