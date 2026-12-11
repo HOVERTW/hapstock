@@ -298,155 +298,53 @@ th.hist-col{background:rgba(232,150,10,.06);border-left:.5px dashed var(--border
   <div class="alert0050-head">
     <div class="alert0050-title-wrap">
       <div class="alert0050-title">0050 均線預警與建議操作</div>
-      <span class="alert0050-help" tabindex="0" role="button" aria-haspopup="true" aria-controls="alert0050-info"
+      <span class="alert0050-pill">V4 純聯集</span>
+      <button type="button" class="alert0050-help" aria-controls="alert0050-info" aria-expanded="false"
         onmouseenter="showAlert0050Info(this)" onmouseleave="scheduleHideAlert0050Info()"
-        onfocus="showAlert0050Info(this)" onblur="scheduleHideAlert0050Info()"
-        onclick="toggleAlert0050Info(this)">
-        <span class="alert0050-help-icon">i</span> 訊號規則與績效比較
-      </span>
+        onblur="scheduleHideAlert0050Info()" onclick="toggleAlert0050Info(this)">
+        <span class="alert0050-help-icon" aria-hidden="true">i</span> 訊號規則與績效比較
+      </button>
     </div>
     <div class="alert0050-meta" id="alert0050-meta">
-      <span class="alert0050-pill">最新交易日 / 收盤價：<strong id="a0050-latest-px">2026/11/20 ｜ 84.45</strong></span>
-      <span class="alert0050-pill">最後更新：<strong id="a0050-updated">2026-11-20 7:30:50</strong></span>
+      <span class="alert0050-pill">最新交易日 / 還原收盤：<strong id="a0050-latest-px">—</strong></span>
+      <span class="alert0050-pill">聯集收盤操作：<strong id="a0050-action">—</strong></span>
     </div>
   </div>
-
-  <div id="alert0050-info" class="info-pop alert0050-pop" role="tooltip"
+  <div id="alert0050-info" class="info-pop alert0050-pop" role="region" aria-label="V4 訊號規則與績效"
     onmouseenter="cancelHideAlert0050Info()" onmouseleave="hideAlert0050Info()">
-    <div class="alert0050-pop-title">0050 均線階梯策略原則與績效比較</div>
+    <div class="alert0050-pop-title">0050 V4 純聯集策略</div>
     <div class="alert0050-pop-item">
-      <b>賣出原則</b>
-      <p>一般狀態下，收盤連續跌破 SMA120（9日）、SMA240（2日）、SMA600（3日）或 SMA1200（2日）即觸發賣出；當 SMA20 相對 SMA240 的正乖離率（(SMA20 − SMA240) ÷ SMA240）&gt; 25% 時，啟動 SMA20 保護；此時收盤價連續 3 日跌破 SMA20，即停利賣出。</p>
+      <b>均線階梯</b>
+      <p>SMA60／120／240／600／1200 的觸線收復或突破站回可形成買點，取最短觸發線並於下一交易日收盤確認。SMA20 僅用突破站回，且須符合月年線乖離 &gt;25% 或 SMA20 同時高於 SMA120／240／600／1200。持有時，跌破 SMA140／240／600／1200 分別達 9／2／3／2 日賣出；高乖離期間連 3 日跌破 SMA20 亦賣出。</p>
     </div>
     <div class="alert0050-pop-item">
-      <b>買入原則</b>
-      <p>(1) 階梯支撐買點：當日最低價觸及任一長均線（SMA120 / 240 / 600 / 1200）且收盤站上該均線；(2) 突破站回買點：昨日收盤低於均線（含高乖離時的 SMA20 或長均線），今日收盤重新站回該均線之上。</p>
+      <b>趨勢加急跌</b>
+      <p>收盤低於 SMA120，且距 60 交易日最高收盤回落達 8%，連續兩日即賣出；空手時連續兩日收盤高於 SMA60 即買回。</p>
     </div>
     <div class="alert0050-pop-item">
-      <b>均線策略 vs 買進持有（Buy &amp; Hold）績效與雜訊過濾比較（2013/03/29 – 2026/11/20，共 3,329 個交易日）</b>
-      <div class="alert0050-perf-wrap" id="a0050-perf-wrap">
-        <table class="alert0050-perf-table">
-          <thead>
-            <tr>
-              <th>比較項目</th>
-              <th>0050 均線策略</th>
-              <th>買進持有（Buy &amp; Hold）</th>
-              <th>差異說明</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td><strong>總報酬率 / 年化 (CAGR)</strong></td>
-              <td class="pos">+1,160.90% / 20.41%</td>
-              <td>+815.94% / 17.62%</td>
-              <td class="pos">超額報酬 +344.96%（年化 +2.79%）</td>
-            </tr>
-            <tr>
-              <td><strong>最大回撤 (MDD)</strong></td>
-              <td class="pos">-21.30%</td>
-              <td class="neg">-33.95%</td>
-              <td class="pos">回撤幅度縮小 12.65%</td>
-            </tr>
-            <tr>
-              <td><strong>雜訊排除率</strong></td>
-              <td><strong>91.71%</strong>（過濾 3,053 日）</td>
-              <td>0%（全程暴露）</td>
-              <td>全期間僅 276 個訊號日，平均每年進出 3.0 次</td>
-            </tr>
-            <tr>
-              <td><strong>完整波段勝率（共 41 次）</strong></td>
-              <td><strong>46.34%</strong>（19 勝 / 22 敗）</td>
-              <td>單一持有（1 筆）</td>
-              <td>持倉時間佔比 87.2%，大賺小賠結構</td>
-            </tr>
-            <tr>
-              <td><strong>單次平均獲利 / 最大獲利</strong></td>
-              <td class="pos">+18.16% / +65.99%</td>
-              <td>—</td>
-              <td>順勢抱住主升段波段</td>
-            </tr>
-            <tr>
-              <td><strong>單次平均虧損 / 最大虧損</strong></td>
-              <td class="neg">-1.62% / -4.56%</td>
-              <td>—</td>
-              <td>單次期望值 <strong>+7.55%</strong>（盈虧比 11.21）</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-      <div class="alert0050-perf-note">註：依還原股價收盤執行進出回測（買進訊號進場、賣出訊號出場），滑鼠移入或點擊「訊號規則與績效比較」即顯示。</div>
+      <b>聯集與績效（與預警表相同的逐日部位）</b>
+      <p>任一策略持有，聯集就持有；只有兩者都空手才空手。不使用投信覆寫。</p>
+      <div class="alert0050-perf-wrap" id="a0050-perf-wrap">等待資料</div>
+      <div class="alert0050-perf-note">用預警表暖機後的還原收盤及聯集部位計算；當日收盤後切換部位，隔日報酬才反映。未扣交易成本、未計現金利息，並非實際成交績效。</div>
     </div>
   </div>
-
+  <p id="a0050-status" role="status" style="font-size:11px;color:var(--text2);margin:0 0 8px">載入 V4 逐日資料中…</p>
   <div class="alert0050-grid">
     <div class="alert0050-box">
-      <div class="alert0050-box-title">
-        <span>各均線週期與連續跌破天數監控</span>
-        <span style="font-size:10px;color:var(--text3)" id="a0050-bias-note">SMA20 相對 SMA240 乖離率：未載入</span>
-      </div>
+      <div class="alert0050-box-title">V4 收盤部位與預警 <a href="https://docs.google.com/spreadsheets/d/1K0YlWLOhYTBUEOJsoycGPMxzyzZJr1cygH1rON6JxPE/edit?gid=1676958486#gid=1676958486" target="_blank" rel="noopener noreferrer">0050 預警表</a></div>
       <div class="alert0050-table-wrap">
         <table class="alert0050-table">
-          <thead>
-            <tr>
-              <th>均線週期</th>
-              <th>最新均線數值</th>
-              <th>賣出觸發天數 (N)</th>
-              <th>目前連續跌破天數</th>
-              <th>目前狀態</th>
-            </tr>
-          </thead>
-          <tbody id="a0050-ma-tbody">
-            <tr><td><strong>SMA20</strong></td><td>99.58</td><td>3 <span style="color:var(--text3);font-size:10px">(SMA20/SMA240 乖離&gt;25%)</span></td><td>25</td><td class="alert0050-status-neutral">未達高乖離保護</td></tr>
-            <tr><td><strong>SMA120</strong></td><td>105.11</td><td>9</td><td>16</td><td class="alert0050-status-danger">已破線（連16日）</td></tr>
-            <tr><td><strong>SMA240</strong></td><td>90.47</td><td>2</td><td>2</td><td class="alert0050-status-danger">觸發賣出</td></tr>
-            <tr><td><strong>SMA600</strong></td><td>64.65</td><td>3</td><td>0</td><td class="alert0050-status-ok">站穩均線上</td></tr>
-            <tr><td><strong>SMA1200</strong></td><td>46.97</td><td>2</td><td>0</td><td class="alert0050-status-ok">站穩均線上</td></tr>
-          </tbody>
+          <thead><tr><th>策略</th><th>部位</th><th>判斷依據</th></tr></thead>
+          <tbody id="a0050-ma-tbody"><tr><td colspan="3">等待資料</td></tr></tbody>
         </table>
       </div>
     </div>
-
     <div class="alert0050-box">
-      <div class="alert0050-box-title">
-        <span>近 10 次建議操作與建議日期</span>
-        <span style="font-size:10px;color:var(--text3)">僅顯示買進／賣出（依最新倒序）</span>
-      </div>
+      <div class="alert0050-box-title">最近 10 次聯集部位切換</div>
       <div class="alert0050-table-wrap" style="max-height:240px;overflow-y:auto">
         <table class="alert0050-table">
-          <thead>
-            <tr>
-              <th>次序</th>
-              <th>建議日期</th>
-              <th>建議操作</th>
-              <th>觸發依據（收盤價）</th>
-            </tr>
-          </thead>
-          <tbody id="a0050-rec-tbody">
-            <tr>
-              <td><strong>最近第 1 次</strong></td>
-              <td><strong>2026-11-20</strong></td>
-              <td><span class="alert0050-badge alert0050-badge-sell">賣出</span></td>
-              <td class="alert0050-reason">連 2 日跌破 SMA240 (90.47)，收盤 84.45</td>
-            </tr>
-            <tr>
-              <td><strong>最近第 2 次</strong></td>
-              <td><strong>2026-11-11</strong></td>
-              <td><span class="alert0050-badge alert0050-badge-sell">賣出</span></td>
-              <td class="alert0050-reason">連 9 日跌破 SMA120 (105.24)，收盤 103.20</td>
-            </tr>
-            <tr>
-              <td><strong>最近第 3 次</strong></td>
-              <td><strong>2026-11-06</strong></td>
-              <td><span class="alert0050-badge alert0050-badge-buy">買進（階梯支撐）</span></td>
-              <td class="alert0050-reason">最低 87.55 觸及 SMA240 (88.98) 且收盤 92.50 站上</td>
-            </tr>
-            <tr>
-              <td><strong>最近第 4 次</strong></td>
-              <td><strong>2026-08-05</strong></td>
-              <td><span class="alert0050-badge alert0050-badge-buy">買進（突破站回）</span></td>
-              <td class="alert0050-reason">收盤 103.80 重新站回 SMA20 (101.82)</td>
-            </tr>
-          </tbody>
+          <thead><tr><th>日期</th><th>操作</th><th>收盤部位</th></tr></thead>
+          <tbody id="a0050-rec-tbody"><tr><td colspan="3">等待資料</td></tr></tbody>
         </table>
       </div>
     </div>
@@ -2323,10 +2221,12 @@ async function runExportExcel(){
 }
 
 
-// ── 0050 均線預警與近 10 次建議操作 ──
-const ALERT0050_CSV = "https://docs.google.com/spreadsheets/d/1K0YlWLOhYTBUEOJsoycGPMxzyzZJr1cygH1rON6JxPE/export?format=csv&gid=1676958486";
-const SMA20_SMA240_SPREAD_THRESHOLD = 0.25;
+// ── 0050 V4 純聯集：只讀預警表，不採用最終部位或覆寫欄 ──
+const ALERT0050_SHEET = 'https://docs.google.com/spreadsheets/d/1K0YlWLOhYTBUEOJsoycGPMxzyzZJr1cygH1rON6JxPE/gviz/tq?tqx=out:csv';
+const ALERT0050_CSV = ALERT0050_SHEET + '&gid=81206011&range=A1:W';
+const ALERT0050_META_CSV = ALERT0050_SHEET + '&gid=1676958486&range=A3:B4';
 let alert0050HideTimer = null;
+let alert0050Request = 0;
 
 function positionAlert0050Info(trigger) {
   const pop = document.getElementById('alert0050-info');
@@ -2348,12 +2248,14 @@ function showAlert0050Info(trigger) {
   if (!pop) return;
   document.querySelectorAll('.info-pop.show').forEach(x => { if (x !== pop) x.classList.remove('show'); });
   pop.classList.add('show');
+  trigger.setAttribute('aria-expanded', 'true');
   positionAlert0050Info(trigger);
 }
 function hideAlert0050Info() {
   cancelHideAlert0050Info();
   const pop = document.getElementById('alert0050-info');
   if (pop) pop.classList.remove('show');
+  document.querySelector('.alert0050-help')?.setAttribute('aria-expanded', 'false');
 }
 function scheduleHideAlert0050Info() {
   cancelHideAlert0050Info();
@@ -2367,331 +2269,118 @@ function toggleAlert0050Info(trigger) {
   showAlert0050Info(trigger);
 }
 
-function updateAlert0050PerfTable(series, allSignals) {
-  const wrap = document.getElementById('a0050-perf-wrap');
-  if (!wrap || series.length < 2) return;
-
-  const totalDays = series.length;
-  const sigByDt = new Map();
-  allSignals.forEach(s => {
-    if (!sigByDt.has(s.dt)) sigByDt.set(s.dt, []);
-    sigByDt.get(s.dt).push(s);
-  });
-
-  const signalDays = sigByDt.size;
-  const noiseFilteredDays = totalDays - signalDays;
-  const noiseFilteredPct = (noiseFilteredDays / totalDays * 100);
-
-  let inPos = false, entryPx = 0, posDays = 0;
-  const trades = [];
-  const eqStrat = [1.0];
-  const firstPx = series[0].close;
-
-  for (let i = 0; i < totalDays; i++) {
-    const cur = series[i];
-    if (i > 0) {
-      const prevPx = series[i - 1].close;
-      const ret = inPos ? (cur.close / prevPx - 1) : 0;
-      eqStrat.push(eqStrat[eqStrat.length - 1] * (1 + ret));
-    }
-    if (inPos) posDays++;
-
-    const daySigs = sigByDt.get(cur.dt) || [];
-    const hasSell = daySigs.some(s => s.type === 'SELL');
-    const hasBuy  = daySigs.some(s => s.type === 'BUY');
-
-    if (inPos && hasSell) {
-      trades.push((cur.close / entryPx - 1) * 100);
-      inPos = false;
-    } else if (!inPos && hasBuy && !hasSell) {
-      inPos = true;
-      entryPx = cur.close;
-    }
-  }
-
-  const calcMdd = arr => {
-    let peak = arr[0], mdd = 0;
-    for (let i = 0; i < arr.length; i++) {
-      if (arr[i] > peak) peak = arr[i];
-      const dd = (arr[i] - peak) / peak;
-      if (dd < mdd) mdd = dd;
-    }
-    return mdd * 100;
-  };
-
-  const eqBh = series.map(s => s.close / firstPx);
-  const stratTotalPct = (eqStrat[eqStrat.length - 1] - 1) * 100;
-  const bhTotalPct = (eqBh[eqBh.length - 1] - 1) * 100;
-
-  const d0 = new Date(series[0].dt.replace(/\//g, '-'));
-  const d1 = new Date(series[totalDays - 1].dt.replace(/\//g, '-'));
-  const years = Math.max(0.1, (d1 - d0) / (365.25 * 86400000));
-  const stratCagr = (Math.pow(eqStrat[eqStrat.length - 1], 1 / years) - 1) * 100;
-  const bhCagr = (Math.pow(eqBh[eqBh.length - 1], 1 / years) - 1) * 100;
-
-  const stratMdd = calcMdd(eqStrat);
-  const bhMdd = calcMdd(eqBh);
-
-  const wins = trades.filter(p => p > 0);
-  const losses = trades.filter(p => p <= 0);
-  const winRate = trades.length ? (wins.length / trades.length * 100) : 0;
-  const avgWin = wins.length ? (wins.reduce((a, b) => a + b, 0) / wins.length) : 0;
-  const avgLoss = losses.length ? (losses.reduce((a, b) => a + b, 0) / losses.length) : 0;
-  const maxWin = trades.length ? Math.max(...trades) : 0;
-  const maxLoss = trades.length ? Math.min(...trades) : 0;
-  const ev = trades.length ? (trades.reduce((a, b) => a + b, 0) / trades.length) : 0;
-  const rrRatio = avgLoss < 0 ? Math.abs(avgWin / avgLoss) : 0;
-  const diffTotal = stratTotalPct - bhTotalPct;
-  const diffCagr = stratCagr - bhCagr;
-  const mddReduce = Math.abs(bhMdd) - Math.abs(stratMdd);
-
-  wrap.innerHTML =
-    '<table class="alert0050-perf-table">' +
-      '<thead><tr>' +
-        '<th>比較項目</th>' +
-        '<th>0050 均線策略</th>' +
-        '<th>買進持有（Buy &amp; Hold）</th>' +
-        '<th>差異說明</th>' +
-      '</tr></thead>' +
-      '<tbody>' +
-        '<tr>' +
-          '<td><strong>總報酬率 / 年化 (CAGR)</strong></td>' +
-          '<td class="pos">+' + stratTotalPct.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '% / ' + stratCagr.toFixed(2) + '%</td>' +
-          '<td>+' + bhTotalPct.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '% / ' + bhCagr.toFixed(2) + '%</td>' +
-          '<td class="' + (diffTotal >= 0 ? 'pos' : 'neg') + '">超額報酬 ' + (diffTotal >= 0 ? '+' : '') + diffTotal.toFixed(2) + '%（年化 ' + (diffCagr >= 0 ? '+' : '') + diffCagr.toFixed(2) + '%）</td>' +
-        '</tr>' +
-        '<tr>' +
-          '<td><strong>最大回撤 (MDD)</strong></td>' +
-          '<td class="pos">' + stratMdd.toFixed(2) + '%</td>' +
-          '<td class="neg">' + bhMdd.toFixed(2) + '%</td>' +
-          '<td class="pos">回撤幅度縮小 ' + mddReduce.toFixed(2) + '%</td>' +
-        '</tr>' +
-        '<tr>' +
-          '<td><strong>雜訊排除率</strong></td>' +
-          '<td><strong>' + noiseFilteredPct.toFixed(2) + '%</strong>（過濾 ' + noiseFilteredDays.toLocaleString() + ' 日）</td>' +
-          '<td>0%（全程暴露）</td>' +
-          '<td>全期間僅 ' + signalDays + ' 個訊號日，平均每年進出 ' + (trades.length / years).toFixed(1) + ' 次</td>' +
-        '</tr>' +
-        '<tr>' +
-          '<td><strong>完整波段勝率（共 ' + trades.length + ' 次）</strong></td>' +
-          '<td><strong>' + winRate.toFixed(2) + '%</strong>（' + wins.length + ' 勝 / ' + losses.length + ' 敗）</td>' +
-          '<td>單一持有（1 筆）</td>' +
-          '<td>持倉時間佔比 ' + (posDays / totalDays * 100).toFixed(1) + '%，大賺小賠結構</td>' +
-        '</tr>' +
-        '<tr>' +
-          '<td><strong>單次平均獲利 / 最大獲利</strong></td>' +
-          '<td class="pos">+' + avgWin.toFixed(2) + '% / +' + maxWin.toFixed(2) + '%</td>' +
-          '<td>—</td>' +
-          '<td>順勢抱住主升段波段</td>' +
-        '</tr>' +
-        '<tr>' +
-          '<td><strong>單次平均虧損 / 最大虧損</strong></td>' +
-          '<td class="neg">' + avgLoss.toFixed(2) + '% / ' + maxLoss.toFixed(2) + '%</td>' +
-          '<td>—</td>' +
-          '<td>單次期望值 <strong>' + (ev >= 0 ? '+' : '') + ev.toFixed(2) + '%</strong>（盈虧比 ' + rrRatio.toFixed(2) + '）</td>' +
-        '</tr>' +
-      '</tbody>' +
-    '</table>';
+function parseAlert0050CSV(csv) {
+  if (/^\s*</.test(csv)) throw new Error('未取得 CSV');
+  const parsed = Papa.parse(csv, { skipEmptyLines: 'greedy' });
+  if (parsed.errors.length) throw new Error('CSV 格式不完整');
+  return parsed.data;
 }
 
-function loadAlert0050() {
-  fetch(ALERT0050_CSV, { cache: 'no-store' })
-    .then(r => r.text())
-    .then(text => {
-      if (text.includes('<html') || text.includes('<!DOCTYPE html')) return;
-      const parsed = Papa.parse(text, { header: false, skipEmptyLines: false });
-      const rows = parsed.data || [];
-      if (rows.length < 10) return;
+function alert0050Date(value) {
+  const match = /^(\d{4})[/-](\d{1,2})[/-](\d{1,2})$/.exec(String(value ?? '').trim());
+  if (!match) return '';
+  return match[1] + '/' + match[2].padStart(2, '0') + '/' + match[3].padStart(2, '0');
+}
 
-      // 1. 自動尋找左側重點資訊與均線監控列
-      const leftMaRows = [];
-      for (let r = 0; r < rows.length; r++) {
-        const row = rows[r] || [];
-        const colA = String(row[0] || '').trim();
-        const colB = String(row[1] || '').trim();
-        if (colA === '最新交易日 / 收盤價' && colB) {
-          document.getElementById('a0050-latest-px').textContent = colB;
-        } else if (colA === '最後更新時間' && colB) {
-          document.getElementById('a0050-updated').textContent = colB;
-        } else if (/^SMA(20|120|240|600|1200)$/.test(colA)) {
-          leftMaRows.push({
-            period: colA,
-            val: colB,
-            trigN: parseInt(String(row[2] || '').trim(), 10) || 0,
-            curBreak: parseInt(String(row[3] || '').trim(), 10) || 0
-          });
-        }
-      }
+function parseAlert0050Series(csv) {
+  const [header, ...rows] = parseAlert0050CSV(csv);
+  const keys = ['交易日','還原收','月年乖離','60日高點回落','急跌連續日','站上60日數','待確認均線','階梯部位','趨勢部位','聯集部位'];
+  if (!header) throw new Error('資料表空白');
+  const cols = keys.map(key => header.indexOf(key));
+  if (cols.some(i => i < 0)) throw new Error('找不到預警表欄位');
+  const series = [];
+  let lastDate = '';
+  let lastValid = false;
+  for (const row of rows) {
+    const [date, price, bias, draw, down, above, pending, ladder, trend, union] = cols.map(i => String(row[i] ?? '').trim());
+    if (!date) continue;
+    const dt = alert0050Date(date), close = Number(price.replace(/,/g, ''));
+    if (!dt || dt <= lastDate || !Number.isFinite(close) || close <= 0) throw new Error('行情日期或價格異常');
+    lastDate = dt;
+    lastValid = [ladder, trend, union].every(p => /^(0|1)$/.test(p));
+    if (!lastValid) {
+      if (series.length) throw new Error('逐日部位有缺漏');
+      continue; // 暖機期間尚無部位
+    }
+    if (Number(union) !== Math.max(Number(ladder), Number(trend))) throw new Error('聯集部位與兩子策略不一致');
+    if (![bias, draw].every(s => /^-?\d+(?:\.\d+)?%$/.test(s)) ||
+        ![down, above, pending].every(s => /^\d+$/.test(s))) throw new Error('預警讀值不完整');
+    series.push({ dt, close, bias, draw, down, above, pending: Number(pending), ladder: Number(ladder), trend: Number(trend), union: Number(union) });
+  }
+  if (!lastValid || series.length < 2) throw new Error('無完整部位資料');
+  return series;
+}
 
-      // 2. 自動尋找右側歷史還原股價表頭
-      let hdrRowIdx = -1;
-      const ci = {};
-      for (let r = 0; r < Math.min(rows.length, 15); r++) {
-        const row = rows[r] || [];
-        const tempCi = {};
-        row.forEach((h, idx) => {
-          const k = String(h || '').trim();
-          if (k) tempCi[k] = idx;
-        });
-        if (tempCi['日期'] !== undefined && tempCi['收盤價'] !== undefined) {
-          hdrRowIdx = r;
-          Object.assign(ci, tempCi);
-          break;
-        }
-      }
-      if (hdrRowIdx === -1) return;
+function alert0050Stats(series) {
+  let equity = 1, peak = 1, dd = 0, holdPeak = 1, holdDD = 0;
+  const changes = [];
+  const first = series[0];
+  for (let i = 1; i < series.length; i++) {
+    const p = series[i - 1], row = series[i];
+    if (p.union) equity *= row.close / p.close;
+    peak = Math.max(peak, equity);
+    dd = Math.min(dd, equity / peak - 1);
+    const holdEquity = row.close / first.close;
+    holdPeak = Math.max(holdPeak, holdEquity);
+    holdDD = Math.min(holdDD, holdEquity / holdPeak - 1);
+    if (row.union !== p.union) changes.push(row);
+  }
+  return { equity, dd, holdDD, changes };
+}
 
-      const colIdx = (name, fallback) => ci[name] !== undefined ? ci[name] : fallback;
-      const iDate = colIdx('日期', 5);
-      const iLow  = colIdx('最低價', 8);
-      const iCls  = colIdx('收盤價', 9);
-      const maKeys = ['SMA20', 'SMA120', 'SMA240', 'SMA600', 'SMA1200'];
-      const maIdx = {
-        SMA20: colIdx('SMA20', 10),
-        SMA120: colIdx('SMA120', 11),
-        SMA240: colIdx('SMA240', 12),
-        SMA600: colIdx('SMA600', 13),
-        SMA1200: colIdx('SMA1200', 14)
-      };
-
-      const series = [];
-      for (let r = hdrRowIdx + 1; r < rows.length; r++) {
-        const row = rows[r];
-        if (!row) continue;
-        const dt = String(row[iDate] || '').trim();
-        if (!/^\d{4}[-/]\d{1,2}[-/]\d{1,2}$/.test(dt)) continue;
-        const close = parseFloat(String(row[iCls] || '').replace(/,/g, ''));
-        const low = parseFloat(String(row[iLow] || '').replace(/,/g, ''));
-        if (!Number.isFinite(close)) continue;
-        const item = { dt, close, low };
-        maKeys.forEach(k => {
-          const v = parseFloat(String(row[maIdx[k]] || '').replace(/,/g, ''));
-          item[k] = Number.isFinite(v) ? v : NaN;
-        });
-        series.push(item);
-      }
-
-      let latestSMA20SMA240Spread = null;
-      let latestSMA20BreakCount = 0;
-      if (series.length) {
-        const last = series[series.length - 1];
-        if (Number.isFinite(last.SMA240) && Number.isFinite(last.SMA20) && last.SMA240 > 0) {
-          latestSMA20SMA240Spread = (last.SMA20 - last.SMA240) / last.SMA240;
-          const protectionActive = latestSMA20SMA240Spread > SMA20_SMA240_SPREAD_THRESHOLD;
-          const biasEl = document.getElementById('a0050-bias-note');
-          if (biasEl) {
-            const pct = (latestSMA20SMA240Spread * 100).toFixed(2) + '%';
-            biasEl.textContent = 'SMA20 相對 SMA240 乖離率：' + (latestSMA20SMA240Spread >= 0 ? '+' : '') + pct +
-              (protectionActive ? '（>25% 啟動 SMA20 保護）' : '（一般狀態）');
-          }
-        }
-        // 計算連續收盤跌破 SMA20 天數；是否觸發由當日高乖離條件判斷。
-        for (let i = series.length - 1; i >= 0; i--) {
-          const item = series[i];
-          if (!Number.isFinite(item.SMA240) || !Number.isFinite(item.SMA20) || item.SMA240 <= 0) break;
-          if (item.close < item.SMA20) latestSMA20BreakCount++;
-          else break;
-        }
-      }
-
-      if (leftMaRows.length) {
-        document.getElementById('a0050-ma-tbody').innerHTML = leftMaRows.map(m => {
-          let statusText = '站穩均線上', statusCls = 'alert0050-status-ok';
-          const displayBreak = m.period === 'SMA20' ? latestSMA20BreakCount : m.curBreak;
-          const protectionActive = latestSMA20SMA240Spread !== null && latestSMA20SMA240Spread > SMA20_SMA240_SPREAD_THRESHOLD;
-          const nDisplay = m.period === 'SMA20'
-            ? m.trigN + ' <span style="color:var(--text3);font-size:10px">(SMA20/SMA240 乖離&gt;25%)</span>'
-            : String(m.trigN);
-          if (m.period === 'SMA20' && !protectionActive) {
-            statusText = '未達高乖離保護';
-            statusCls = 'alert0050-status-neutral';
-          } else if (displayBreak === 0) {
-            statusText = '站穩均線上';
-            statusCls = 'alert0050-status-ok';
-          } else if (displayBreak === m.trigN - 1) {
-            statusText = '賣前預警（連' + displayBreak + '日）';
-            statusCls = 'alert0050-status-warn';
-          } else if (displayBreak >= m.trigN) {
-            statusText = '觸發賣出';
-            statusCls = 'alert0050-status-danger';
-          } else {
-            statusText = '已破線（連' + displayBreak + '日）';
-            statusCls = 'alert0050-status-danger';
-          }
-          return '<tr>' +
-            '<td><strong>' + m.period + '</strong></td>' +
-            '<td>' + m.val + '</td>' +
-            '<td>' + nDisplay + '</td>' +
-            '<td>' + displayBreak + '</td>' +
-            '<td class="' + statusCls + '">' + statusText + '</td>' +
-            '</tr>';
-        }).join('');
-      }
-
-      if (series.length) {
-        const nMap = { SMA20: 3, SMA120: 9, SMA240: 2, SMA600: 3, SMA1200: 2 };
-        leftMaRows.forEach(m => { if (nMap[m.period] !== undefined && m.trigN > 0) nMap[m.period] = m.trigN; });
-        const breakCnt = { SMA20: 0, SMA120: 0, SMA240: 0, SMA600: 0, SMA1200: 0 };
-        const allSignals = [];
-
-        for (let i = 0; i < series.length; i++) {
-          const cur = series[i];
-          const prev = i > 0 ? series[i - 1] : null;
-          const sma20ProtectionActive = Number.isFinite(cur.SMA240) && Number.isFinite(cur.SMA20) && cur.SMA240 > 0 &&
-            ((cur.SMA20 - cur.SMA240) / cur.SMA240) > SMA20_SMA240_SPREAD_THRESHOLD;
-
-          maKeys.forEach(ma => {
-            if (!Number.isFinite(cur[ma])) return;
-            if (ma === 'SMA20') {
-              // SMA20 跌破天數獨立連續累計；當日高乖離條件成立且已滿 3 日才觸發賣出。
-              if (cur.close < cur.SMA20) breakCnt.SMA20 += 1;
-              else breakCnt.SMA20 = 0;
-            } else if (cur.close < cur[ma]) breakCnt[ma] += 1;
-            else breakCnt[ma] = 0;
-
-            const nReq = nMap[ma];
-            if (ma === 'SMA20') {
-              if (sma20ProtectionActive && breakCnt.SMA20 >= nReq && (breakCnt.SMA20 === nReq || !prev || !(Number.isFinite(prev.SMA20) && Number.isFinite(prev.SMA240) && prev.SMA240 > 0 && ((prev.SMA20 - prev.SMA240) / prev.SMA240) > SMA20_SMA240_SPREAD_THRESHOLD))) {
-                allSignals.push({ dt: cur.dt, type: 'SELL', action: '賣出', badge: 'alert0050-badge-sell', reason: 'SMA20 相對 SMA240 乖離 >25%，收盤連 ' + breakCnt.SMA20 + ' 日跌破 SMA20 (' + cur.SMA20.toFixed(2) + ')，收盤 ' + cur.close.toFixed(2) });
-              }
-            } else if (breakCnt[ma] === nReq) {
-              allSignals.push({ dt: cur.dt, type: 'SELL', action: '賣出', badge: 'alert0050-badge-sell', reason: '連 ' + breakCnt[ma] + ' 日跌破 ' + ma + ' (' + cur[ma].toFixed(2) + ')，收盤 ' + cur.close.toFixed(2) });
-            }
-          });
-
-          ['SMA120', 'SMA240', 'SMA600', 'SMA1200'].forEach(ma => {
-            if (Number.isFinite(cur[ma]) && Number.isFinite(cur.low) && cur.low <= cur[ma] && cur.close >= cur[ma]) {
-              allSignals.push({ dt: cur.dt, type: 'BUY', action: '買進（階梯支撐）', badge: 'alert0050-badge-buy', reason: '最低 ' + cur.low.toFixed(2) + ' 觸及 ' + ma + ' (' + cur[ma].toFixed(2) + ') 且收盤 ' + cur.close.toFixed(2) + ' 站上' });
-            }
-          });
-
-          if (prev) {
-            maKeys.forEach(ma => {
-              if (!Number.isFinite(cur[ma]) || !Number.isFinite(prev[ma])) return;
-              if (ma === 'SMA20' && !sma20ProtectionActive) return;
-              if (prev.close < prev[ma] && cur.close >= cur[ma]) {
-                allSignals.push({ dt: cur.dt, type: 'BUY', action: '買進（突破站回）', badge: 'alert0050-badge-buy', reason: '收盤 ' + cur.close.toFixed(2) + ' 重新站回 ' + ma + ' (' + cur[ma].toFixed(2) + ')' });
-              }
-            });
-          }
-        }
-
-        updateAlert0050PerfTable(series, allSignals);
-
-        const top10 = allSignals.slice(-10).reverse();
-        if (top10.length) {
-          document.getElementById('a0050-rec-tbody').innerHTML = top10.map((s, idx) =>
-            '<tr>' +
-            '<td><strong>最近第 ' + (idx + 1) + ' 次</strong></td>' +
-            '<td><strong>' + s.dt + '</strong></td>' +
-            '<td><span class="alert0050-badge ' + s.badge + '">' + s.action + '</span></td>' +
-            '<td class="alert0050-reason">' + s.reason + '</td>' +
-            '</tr>'
-          ).join('');
-        }
-      }
-    })
-    .catch(() => { /* 若離線或權限限制，保留預設最新快照內容 */ });
+async function loadAlert0050() {
+  const request = ++alert0050Request;
+  const el = id => document.getElementById('a0050-' + id);
+  const text = (id, value) => { el(id).textContent = value; };
+  const csv = async url => {
+    const response = await fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(12000) });
+    if (!response.ok) throw new Error('資料來源暫時無法連線');
+    return response.text();
+  };
+  try {
+    const [dailyCSV, metaCSV] = await Promise.all([csv(ALERT0050_CSV), csv(ALERT0050_META_CSV)]);
+    if (request !== alert0050Request) return;
+    const series = parseAlert0050Series(dailyCSV);
+    const first = series[0], last = series[series.length - 1], prev = series[series.length - 2];
+    const summary = parseAlert0050CSV(metaCSV).find(r => r[0] === '最新交易日／收盤');
+    const [summaryDate, summaryClose] = String(summary?.[1] ?? '').split('｜').map(s => s.trim());
+    if (alert0050Date(summaryDate) !== last.dt || !summaryClose ||
+        !(Math.abs(Number(summaryClose.replace(/,/g, '')) - last.close) <= 0.0051)) {
+      throw new Error('行情與聯集部位尚未同步');
+    }
+    const { equity, dd, holdDD, changes } = alert0050Stats(series);
+    const pct = n => (n * 100).toFixed(1) + '%';
+    const position = n => n ? '持有' : '空手';
+    text('latest-px', last.dt + ' ｜ ' + last.close.toFixed(2));
+    text('action', prev.union === last.union ? '維持' + position(last.union) : last.union ? '買進' : '賣出');
+    text('status', '行情與聯集部位已核對；依預警表更新，不代表實際成交。');
+    const pos = n => '<strong class="alert0050-status-' + (n ? 'ok' : 'neutral') + '">' + position(n) + '</strong>';
+    const lines = [
+      ['均線階梯', last.ladder, '月年線乖離 ' + last.bias + '；' + (last.pending ? '待下日確認 SMA' + last.pending : '無待確認均線')],
+      ['趨勢加急跌', last.trend, '距 60 日高點回落 ' + last.draw + '；急跌連 ' + last.down + ' 日／站上 SMA60 連 ' + last.above + ' 日'],
+      ['V4 純聯集', last.union, '任一策略持有即持有']
+    ];
+    el('ma-tbody').innerHTML = lines.map(([name, holding, note]) =>
+      '<tr><td><strong>' + name + '</strong></td><td>' + pos(holding) + '</td><td class="alert0050-reason">' + note + '</td></tr>'
+    ).join('');
+    el('rec-tbody').innerHTML = changes.slice(-10).reverse().map(row =>
+      '<tr><td>' + row.dt + '</td><td><span class="alert0050-badge alert0050-badge-' +
+      (row.union ? 'buy">買進' : 'sell">賣出') + '</span></td><td>' + position(row.union) + '</td></tr>'
+    ).join('') || '<tr><td colspan="3">此期間無部位切換</td></tr>';
+    el('perf-wrap').innerHTML = '<table class="alert0050-perf-table"><thead><tr><th>比較項目</th><th>V4 純聯集</th><th>買進持有</th></tr></thead><tbody>' +
+      '<tr><td>總報酬</td><td>' + pct(equity - 1) + '</td><td>' + pct(last.close / first.close - 1) + '</td></tr>' +
+      '<tr><td>最大回撤</td><td>' + pct(dd) + '</td><td>' + pct(holdDD) + '</td></tr></tbody></table>' +
+      '<div class="alert0050-perf-note">' + first.dt + ' 至 ' + last.dt + '，共 ' + series.length + ' 個交易日</div>';
+  } catch (error) {
+    if (request !== alert0050Request) return;
+    text('status', '暫時無法核對最新行情與部位，請稍後重新整理。');
+    text('latest-px', '—');
+    text('action', '不顯示操作');
+    el('ma-tbody').innerHTML = '<tr><td colspan="3">暫無已核對資料</td></tr>';
+    el('rec-tbody').innerHTML = '<tr><td colspan="3">暫無已核對資料</td></tr>';
+    text('perf-wrap', '暫無已核對資料');
+    console.warn('0050 V4:', error.message);
+  }
 }
 
 function reloadAll() {
