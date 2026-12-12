@@ -269,23 +269,27 @@ th.hist-col{background:rgba(232,150,10,.06);border-left:.5px dashed var(--border
 </div>
 
 <div class="mkt">
-  <div class="section-label">貨幣市場訊號</div>
+  <div class="section-label">抄底 逃頂訊號</div>
   <div class="sig-row" style="grid-template-columns:repeat(4,1fr)">
     <div class="sig safe" id="blk-0">
-      <div class="sig-name" id="blk-0-name">防禦股</div>
+      <div class="sig-name" id="blk-0-name">實質利率（SOFR-CPI）</div>
       <div class="sig-val" id="blk-0-val"><span class="spin"></span></div>
+      <div class="sig-hint" id="blk-0-hint">&lt;-2.5% 逃頂</div>
     </div>
     <div class="sig safe" id="blk-1">
-      <div class="sig-name" id="blk-1-name">保守股</div>
+      <div class="sig-name" id="blk-1-name">M2 年增率</div>
       <div class="sig-val" id="blk-1-val"><span class="spin"></span></div>
+      <div class="sig-hint" id="blk-1-hint">&gt;9% 抄底</div>
     </div>
     <div class="sig safe" id="blk-2">
-      <div class="sig-name" id="blk-2-name">正常股</div>
+      <div class="sig-name" id="blk-2-name">repo（十億美元）</div>
       <div class="sig-val" id="blk-2-val"><span class="spin"></span></div>
+      <div class="sig-hint" id="blk-2-hint">跨月持續&gt;200b 逃頂</div>
     </div>
     <div class="sig safe" id="blk-3">
-      <div class="sig-name" id="blk-3-name">槓桿股</div>
+      <div class="sig-name" id="blk-3-name">TECL / 100MA</div>
       <div class="sig-val" id="blk-3-val"><span class="spin"></span></div>
+      <div class="sig-hint" id="blk-3-hint">&lt;0.5 抄底</div>
     </div>
   </div>
   <div class="env-row" id="env-row">
@@ -486,7 +490,7 @@ th.hist-col{background:rgba(232,150,10,.06);border-left:.5px dashed var(--border
 </div>
 <script>
 const STOCK_CSV = "https://docs.google.com/spreadsheets/d/1a7-82Bi2__vGzbXFV7EsJiugt7e87F36bxox3XjA5dQ/export?format=csv&gid=1374358104";
-const MKT_CSV   = "https://docs.google.com/spreadsheets/d/1IgRRZIwKmQ-9T7od3obIQxw5yvO1sgTzvEAOq40xAUw/export?format=csv&gid=0";
+const SIGNAL_CSV = "https://docs.google.com/spreadsheets/d/1AsmcyjX9mg9gKlRpocwS8fhuDcF_7H6vkDH_nGuRqO4/export?format=csv&gid=952203034";
 let TSMC_FUND = 0, TSMC_TOTAL = 0, TSMC_PE = 0; // 動態從資料讀取台積電分數與本益比
 
 let STOCKS = [], MKT = { escape:0, charge:0, rows:[] };
@@ -612,34 +616,6 @@ function fv(row, keys) {
   return '';
 }
 
-// ── 融資維持率、恐貪指數與台股本益比策略連結 ──
-function signalStrategyHTML() {
-  const marginUrl = 'https://www.macromicro.me/charts/53117/taiwan-taiex-maintenance-margin';
-  const fearUrl = 'https://www.macromicro.me/collections/34/us-stock-relative/50108/cnn-fear-and-greed';
-  const peUrl = 'https://statementdog.com/taiex';
-  return `
-    <a class="signal-link no-buy" href="${marginUrl}" target="_blank" rel="noopener noreferrer"
-       title="禁買區：融資維持率 140%～150%
-點擊開啟 MacroMicro 融資維持率圖表" aria-label="禁買區，融資維持率140%至150%，開啟融資維持率圖表">
-      禁買區｜融資維持率 140%～150% <span class="link-hint">↗</span>
-    </a>
-    <a class="signal-link buy" href="${marginUrl}" target="_blank" rel="noopener noreferrer"
-       title="做多訊號：融資維持率升穿 140%
-點擊開啟 MacroMicro 融資維持率圖表" aria-label="做多，融資維持率升穿140%，開啟融資維持率圖表">
-      做多｜融資維持率升穿 140% <span class="link-hint">↗</span>
-    </a>
-    <a class="signal-link buy" href="${fearUrl}" target="_blank" rel="noopener noreferrer"
-       title="做多訊號：恐貪指數升穿 15
-點擊開啟 MacroMicro CNN 恐懼與貪婪指數" aria-label="做多，恐貪指數升穿15，開啟恐貪指數圖表">
-      做多｜恐貪指數升穿 15 <span class="link-hint">↗</span>
-    </a>
-    <a class="signal-link conservative" href="${peUrl}" target="_blank" rel="noopener noreferrer"
-       title="保守訊號：台股本益比>26
-點擊開啟財報狗台股大盤本益比" aria-label="保守，台股本益比大於26，開啟財報狗台股大盤本益比">
-      保守｜台股本益比&gt;26 <span class="link-hint">↗</span>
-    </a>`;
-}
-
 // ── 美國總統／期中選舉投資策略（依使用者提供的回測截圖文字化）──
 function electionStrategyHTML() {
   return `
@@ -725,66 +701,64 @@ function toggleElectionInfo(trigger) {
   showElectionInfo(trigger);
 }
 
-// ── 貨幣市場 ──
-function loadMkt() {
-  fetch(MKT_CSV)
-    .then(r => r.text())
-    .then(text => {
-      const parsed = Papa.parse(text, { header: false, skipEmptyLines: false });
-      const rows = parsed.data; // rows[0] = 表頭列
-      // G 欄 = index 6；標籤在 G1/G3/G5/G7（rows[0,2,4,6]），數值在 G2/G4/G6/G8（rows[1,3,5,7]）
-      const G = 6;
-      const gv = i => (rows[i] && rows[i][G] !== undefined) ? String(rows[i][G]).trim() : '';
-      const blocks = [
-        { name: gv(0) || '防禦股', val: gv(1) },
-        { name: gv(2) || '保守股', val: gv(3) },
-        { name: gv(4) || '正常股', val: gv(5) },
-        { name: gv(6) || '槓桿股', val: gv(7) },
-      ];
-      const colors = ['#6b6b67', '#378add', '#1d9e75', '#c8920a'];
-      blocks.forEach((b, i) => {
-        const card = document.getElementById('blk-' + i);
-        const nameEl = document.getElementById('blk-' + i + '-name');
-        const valEl  = document.getElementById('blk-' + i + '-val');
-        nameEl.textContent = b.name;
-        const active = b.val && b.val !== '0' && b.val !== '0%';
-        valEl.textContent = active ? b.val : '—';
-        if (active) {
-          card.style.borderColor = colors[i];
-          card.style.background = colors[i] + '1a';
-          valEl.style.color = colors[i];
-          valEl.style.fontWeight = '600';
-        } else {
-          card.style.borderColor = '';
-          card.style.background = '';
-          valEl.style.color = 'var(--text3)';
-          valEl.style.fontWeight = '400';
-        }
-      });
-
-      // 環境標籤：只留 利率、匯率、CPI
-      const tags = [];
-      rows.forEach(row => {
-        const ind = String(row[0] || '').trim();
-        const b   = String(row[1] || '').trim();
-        const val = String(row[2] || '').trim();
-        if (ind === '利率區間') tags.push({ t: '利率 ' + b + '~' + val, cls: 'etag-blue' });
-        if (ind === 'CPI')      tags.push({ t: 'CPI ' + val, cls: 'etag-gray' });
-        if (ind === '匯率')     tags.push({ t: '匯率 ' + val, cls: 'etag-gray' });
-      });
-      document.getElementById('env-row').innerHTML = tags
-        .map(t => '<span class="etag ' + t.cls + '">' + t.t + '</span>').join('')
-        + electionStrategyHTML() + signalStrategyHTML();
-    })
-    .catch(() => renderMktFallback());
+// ── 抄底 逃頂訊號（讀「貨幣訊號追蹤」訊號總覽）──
+// 欄位：A 指標、B 最新值、C 資料日期、D 門檻、E 距離門檻、F 燈號、G 備註
+const SIGNAL_DEFS = [
+  { key: '實質利率',       name: '實質利率（SOFR-CPI）', threshold: '<-2.5% 逃頂',       unit: '%',  digits: 2 },
+  { key: 'M2 年增率',      name: 'M2 年增率',            threshold: '>9% 抄底',          unit: '%',  digits: 2 },
+  { key: 'repo',           name: 'repo（十億美元）',     threshold: '跨月持續>200b 逃頂', unit: '',   digits: 1 },
+  { key: 'TECL / 100MA',   name: 'TECL / 100MA',         threshold: '<0.5 抄底',         unit: '',   digits: 3 },
+];
+function isSheetError(v) {
+  return !v || /^#(REF|NUM|VALUE|DIV|NAME|N\/A|ERROR)/i.test(v);
 }
-
-function renderMktFallback() {
-  for (let i = 0; i < 4; i++) {
-    const v = document.getElementById('blk-' + i + '-val');
-    if (v) v.textContent = '無法讀取';
-  }
-  document.getElementById('env-row').innerHTML = '<span class="etag etag-gray">貨幣市場表讀取失敗</span>' + electionStrategyHTML() + signalStrategyHTML();
+function parseSignalRows(rows) {
+  return SIGNAL_DEFS.map(def => {
+    const row = rows.find(r => String(r[0] || '').trim().startsWith(def.key)) || [];
+    const rawVal = String(row[1] ?? '').trim();
+    const rawLamp = String(row[5] ?? '').trim();
+    const num = parseFloat(rawVal.replace(/[% ,]/g, ''));
+    const ok = !isSheetError(rawVal) && isFinite(num);
+    let lamp = 'none';
+    if (rawLamp.includes('逃')) lamp = 'escape';
+    else if (rawLamp.includes('衝')) lamp = 'charge';
+    return { ...def, ok, value: ok ? num : null, lamp,
+             sheetThreshold: String(row[3] ?? '').trim() };
+  });
+}
+function renderSignalCards(signals) {
+  signals.forEach((sig, i) => {
+    const card = document.getElementById('blk-' + i);
+    const nameEl = document.getElementById('blk-' + i + '-name');
+    const valEl  = document.getElementById('blk-' + i + '-val');
+    const hintEl = document.getElementById('blk-' + i + '-hint');
+    if (!card || !valEl) return;
+    if (nameEl) nameEl.textContent = sig.name;
+    card.className = 'sig ' + (sig.lamp === 'escape' ? 'escaping' : sig.lamp === 'charge' ? 'ok' : 'safe');
+    if (!sig.ok) {
+      valEl.textContent = '待授權';
+      if (hintEl) hintEl.textContent = sig.threshold + '｜追蹤表尚未授權讀取';
+      return;
+    }
+    valEl.textContent = sig.value.toFixed(sig.digits) + sig.unit;
+    const status = sig.lamp === 'escape' ? '🔴 逃頂訊號' : sig.lamp === 'charge' ? '🟢 抄底訊號' : '無訊號';
+    if (hintEl) hintEl.textContent = sig.threshold + '｜' + status;
+  });
+}
+function loadSignals() {
+  fetch(SIGNAL_CSV)
+    .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
+    .then(text => {
+      const rows = Papa.parse(text, { header: false, skipEmptyLines: false }).data;
+      renderSignalCards(parseSignalRows(rows));
+      document.getElementById('env-row').innerHTML = electionStrategyHTML();
+    })
+    .catch(() => renderSignalFallback());
+}
+function renderSignalFallback() {
+  renderSignalCards(SIGNAL_DEFS.map(def => ({ ...def, ok: false, value: null, lamp: 'none' })));
+  document.getElementById('env-row').innerHTML =
+    '<span class="etag etag-gray">抄底逃頂訊號表讀取失敗</span>' + electionStrategyHTML();
 }
 
 // ── 產業資料 ──
@@ -1708,7 +1682,7 @@ function updateExportProgress(done,total,current,stage,detail){
 }
 function openExportDialog() {
   let dlg=document.getElementById('export-dialog');
-  if(!dlg){dlg=document.createElement('div');dlg.id='export-dialog';dlg.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px';dlg.innerHTML=`<div style="width:min(500px,100%);background:var(--bg);color:var(--text);border-radius:14px;padding:20px;box-shadow:0 10px 40px rgba(0,0,0,.25)"><div style="font-size:17px;font-weight:700;margin-bottom:14px">匯出 Excel</div><div style="font-size:12px;color:var(--text2);margin-bottom:12px">匯出格式：每個交易日一個工作表；完整保留當日股票原始欄位，並附上市場狀態，以及完整 Top20% 強勢股延續摘要與明細。貨幣市場訊號相關資料不匯出。</div><div style="display:flex;gap:12px;margin-bottom:14px"><label><input type="radio" name="export-mode" value="single" checked onchange="toggleExportRange()"> 單天</label><label><input type="radio" name="export-mode" value="range" onchange="toggleExportRange()"> 日期範圍</label></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><label style="font-size:12px">日期<input id="export-start" type="date" style="display:block;width:100%;box-sizing:border-box;margin-top:5px;padding:7px;border:.5px solid var(--border2);border-radius:7px;background:var(--bg);color:var(--text)"></label><label id="export-end-wrap" style="font-size:12px;display:none">結束日期<input id="export-end" type="date" style="display:block;width:100%;box-sizing:border-box;margin-top:5px;padding:7px;border:.5px solid var(--border2);border-radius:7px;background:var(--bg);color:var(--text)"></label></div><div id="export-progress-wrap" style="margin-top:14px;padding:11px 12px;border:1px solid var(--border2);border-radius:9px;background:rgba(127,127,127,.05);display:none"><div style="display:flex;justify-content:space-between;gap:10px;font-size:11px;color:var(--text2);margin-bottom:7px"><span id="export-progress-text">0% 0 / 0 個交易日</span><span id="export-stage">準備中…</span></div><div style="height:8px;background:var(--border);border-radius:99px;overflow:hidden"><div id="export-progress-bar" style="height:100%;width:0%;background:#1d9e75;transition:width .15s ease"></div></div><div id="export-progress-detail" style="font-size:10px;color:var(--text3);margin-top:7px"></div></div><div id="export-status" style="font-size:11px;color:var(--text2);min-height:18px;margin-top:10px"></div><div style="display:flex;justify-content:flex-end;gap:8px;margin-top:15px"><button id="export-cancel-btn" onclick="closeExportDialog()" style="padding:7px 13px;border:1px solid var(--border2);border-radius:7px;background:var(--bg);color:var(--text);cursor:pointer">取消</button><button id="export-start-btn" onclick="runExportExcel()" style="padding:7px 13px;border:0;border-radius:7px;background:#1d9e75;color:white;cursor:pointer">開始匯出</button></div></div>`;document.body.appendChild(dlg);const ds=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');const def=BASE_DATE||new Date();document.getElementById('export-start').value=ds(def);document.getElementById('export-end').value=ds(new Date());}
+  if(!dlg){dlg=document.createElement('div');dlg.id='export-dialog';dlg.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px';dlg.innerHTML=`<div style="width:min(500px,100%);background:var(--bg);color:var(--text);border-radius:14px;padding:20px;box-shadow:0 10px 40px rgba(0,0,0,.25)"><div style="font-size:17px;font-weight:700;margin-bottom:14px">匯出 Excel</div><div style="font-size:12px;color:var(--text2);margin-bottom:12px">匯出格式：每個交易日一個工作表；完整保留當日股票原始欄位，並附上市場狀態，以及完整 Top20% 強勢股延續摘要與明細。抄底逃頂訊號相關資料不匯出。</div><div style="display:flex;gap:12px;margin-bottom:14px"><label><input type="radio" name="export-mode" value="single" checked onchange="toggleExportRange()"> 單天</label><label><input type="radio" name="export-mode" value="range" onchange="toggleExportRange()"> 日期範圍</label></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><label style="font-size:12px">日期<input id="export-start" type="date" style="display:block;width:100%;box-sizing:border-box;margin-top:5px;padding:7px;border:.5px solid var(--border2);border-radius:7px;background:var(--bg);color:var(--text)"></label><label id="export-end-wrap" style="font-size:12px;display:none">結束日期<input id="export-end" type="date" style="display:block;width:100%;box-sizing:border-box;margin-top:5px;padding:7px;border:.5px solid var(--border2);border-radius:7px;background:var(--bg);color:var(--text)"></label></div><div id="export-progress-wrap" style="margin-top:14px;padding:11px 12px;border:1px solid var(--border2);border-radius:9px;background:rgba(127,127,127,.05);display:none"><div style="display:flex;justify-content:space-between;gap:10px;font-size:11px;color:var(--text2);margin-bottom:7px"><span id="export-progress-text">0% 0 / 0 個交易日</span><span id="export-stage">準備中…</span></div><div style="height:8px;background:var(--border);border-radius:99px;overflow:hidden"><div id="export-progress-bar" style="height:100%;width:0%;background:#1d9e75;transition:width .15s ease"></div></div><div id="export-progress-detail" style="font-size:10px;color:var(--text3);margin-top:7px"></div></div><div id="export-status" style="font-size:11px;color:var(--text2);min-height:18px;margin-top:10px"></div><div style="display:flex;justify-content:flex-end;gap:8px;margin-top:15px"><button id="export-cancel-btn" onclick="closeExportDialog()" style="padding:7px 13px;border:1px solid var(--border2);border-radius:7px;background:var(--bg);color:var(--text);cursor:pointer">取消</button><button id="export-start-btn" onclick="runExportExcel()" style="padding:7px 13px;border:0;border-radius:7px;background:#1d9e75;color:white;cursor:pointer">開始匯出</button></div></div>`;document.body.appendChild(dlg);const ds=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');const def=BASE_DATE||new Date();document.getElementById('export-start').value=ds(def);document.getElementById('export-end').value=ds(new Date());}
   dlg.style.display='flex';
 }
 function toggleExportRange(){const r=document.querySelector('input[name="export-mode"]:checked')?.value==='range';document.getElementById('export-end-wrap').style.display=r?'block':'none';}
@@ -2220,7 +2194,7 @@ async function runExportExcel(){
       const sheetName=safeSheetName(d);
       XLSX.utils.book_append_sheet(wb,ws,sheetName);
       ok++;
-      updateExportProgress(idx+1,dates.length,label,'完成','已建立 '+sheetName+'，完整股票欄位＋最新一期Top20延續摘要與明細（不含貨幣市場資料）');
+      updateExportProgress(idx+1,dates.length,label,'完成','已建立 '+sheetName+'，完整股票欄位＋最新一期Top20延續摘要與明細（不含抄底逃頂訊號資料）');
       await yieldToUI();
     }
 
@@ -2229,7 +2203,7 @@ async function runExportExcel(){
     await yieldToUI();
     const stamp=mode==='single'?sv.replace(/-/g,''):sv.replace(/-/g,'')+'-'+ev.replace(/-/g,'');
     XLSX.writeFile(wb,'產業研究_'+stamp+'_每日分頁完整版.xlsx');
-    statusEl.textContent='完成：共 '+ok+' 個交易日、'+ok+' 個每日分頁；每頁含完整股票欄位及最新一期 Top20 延續摘要與明細（不含貨幣市場資料）';
+    statusEl.textContent='完成：共 '+ok+' 個交易日、'+ok+' 個每日分頁；每頁含完整股票欄位及最新一期 Top20 延續摘要與明細（不含抄底逃頂訊號資料）';
     updateExportProgress(dates.length,dates.length,'','完成','共 '+ok+' 個交易日、'+ok+' 個每日工作表');
     setTimeout(()=>{if(!EXPORT_RUNNING){const d=document.getElementById('export-dialog');if(d)d.style.display='none';}},2200);
   }catch(e){
@@ -2413,7 +2387,7 @@ async function loadAlert0050() {
 }
 
 function reloadAll() {
-  loadMkt();
+  loadSignals();
   loadAlert0050();
   // loadStocks 完成後會自動依目前基準日重新計算延續率與總分。
   loadStocks();
@@ -2433,9 +2407,9 @@ document.addEventListener('visibilitychange', function(){
   if (!document.hidden) maybeAutoRefresh();
 });
 
-// 先顯示選舉策略標籤，不必等待貨幣市場 CSV 完成載入。
-document.getElementById('env-row').innerHTML = electionStrategyHTML() + signalStrategyHTML();
-loadMkt();
+// 先顯示選舉策略標籤，不必等待訊號 CSV 完成載入。
+document.getElementById('env-row').innerHTML = electionStrategyHTML();
+loadSignals();
 loadAlert0050();
 loadStocks();
 </script>
