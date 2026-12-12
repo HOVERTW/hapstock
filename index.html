@@ -25,7 +25,7 @@ button{font-size:12px;padding:5px 12px;border-radius:var(--r);border:.5px solid 
 button:hover{background:var(--bg2)}
 .mkt{padding:1rem 1.5rem;border-bottom:.5px solid var(--border)}
 .section-label{font-size:10px;font-weight:600;letter-spacing:.5px;color:var(--text3);text-transform:uppercase;margin-bottom:.6rem}
-.sig-row{display:grid;grid-template-columns:1fr 1fr 2fr;gap:8px;margin-bottom:.75rem}
+.sig-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-bottom:.75rem}
 .sig{padding:10px 14px;border-radius:var(--rl);border:.5px solid var(--border)}
 .sig-name{font-size:10px;font-weight:500;color:var(--text2);margin-bottom:5px}
 .sig-val{font-size:17px;font-weight:500}
@@ -179,7 +179,7 @@ th.hist-col{background:rgba(232,150,10,.06);border-left:.5px dashed var(--border
 .spin{display:inline-block;width:16px;height:16px;border:2px solid var(--border2);border-top-color:var(--blue);border-radius:50%;animation:sp .8s linear infinite;vertical-align:middle;margin-right:6px}
 @keyframes sp{to{transform:rotate(360deg)}}
 .loading{padding:2rem;text-align:center;color:var(--text2)}
-@media(max-width:768px){.sig-row{grid-template-columns:1fr 1fr}.shell{border:none}}
+@media(max-width:768px){.sig-row{grid-template-columns:repeat(2,minmax(0,1fr))}#blk-4{grid-column:span 2}.shell{border:none}}
 .info-btn{display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;margin-left:4px;padding:0;border:1px solid var(--border2);border-radius:50%;background:var(--bg);color:var(--text2);font-size:9px;line-height:1;cursor:pointer;vertical-align:middle;font-weight:700}
 .info-btn:hover{color:var(--text);border-color:var(--text2);background:var(--bg2)}
 .info-pop{position:fixed;z-index:10001;display:none;max-width:min(430px,calc(100vw - 24px));padding:11px 13px;border:1px solid var(--border2);border-radius:10px;background:var(--bg);color:var(--text);box-shadow:0 10px 30px rgba(0,0,0,.18);font-size:11px;line-height:1.6;white-space:normal}
@@ -270,7 +270,7 @@ th.hist-col{background:rgba(232,150,10,.06);border-left:.5px dashed var(--border
 
 <div class="mkt">
   <div class="section-label">抄底 逃頂訊號</div>
-  <div class="sig-row" style="grid-template-columns:repeat(4,1fr)">
+  <div class="sig-row">
     <div class="sig safe" id="blk-0">
       <div class="sig-name" id="blk-0-name">實質利率（SOFR-CPI）</div>
       <div class="sig-val" id="blk-0-val"><span class="spin"></span></div>
@@ -290,6 +290,11 @@ th.hist-col{background:rgba(232,150,10,.06);border-left:.5px dashed var(--border
       <div class="sig-name" id="blk-3-name">TECL / 日100MA</div>
       <div class="sig-val" id="blk-3-val"><span class="spin"></span></div>
       <div class="sig-hint" id="blk-3-hint">&lt;0.5 抄底｜&gt;2.0 逃頂</div>
+    </div>
+    <div class="sig safe" id="blk-4">
+      <div class="sig-name" id="blk-4-name">強勢股延續率</div>
+      <div class="sig-val" id="blk-4-val"><span class="spin"></span></div>
+      <div class="sig-hint" id="blk-4-hint">≥40% 延續70:30｜&lt;40% 盤整80:20</div>
     </div>
   </div>
   <div class="env-row" id="env-row">
@@ -491,6 +496,9 @@ th.hist-col{background:rgba(232,150,10,.06);border-left:.5px dashed var(--border
 <script>
 const STOCK_CSV = "https://docs.google.com/spreadsheets/d/1a7-82Bi2__vGzbXFV7EsJiugt7e87F36bxox3XjA5dQ/export?format=csv&gid=1374358104";
 const SIGNAL_CSV = "https://docs.google.com/spreadsheets/d/1AsmcyjX9mg9gKlRpocwS8fhuDcF_7H6vkDH_nGuRqO4/export?format=csv&gid=952203034";
+// 強勢股延續率：直接讀 fork「延續率日序列」已算好的每日延續率與市場狀態，不在網頁重算。
+// 欄位：A 日期、B 延續率（小數）、C 市場狀態（延續／盤整）、D 本期名單數、E 交集數、F 前期基準日
+const FORK_PERSIST_CSV = "https://docs.google.com/spreadsheets/d/12170ie-J0zr0uJLrKLMLu03iReoT_obEhuNPZn_8YkA/export?format=csv&gid=943191409";
 let TSMC_FUND = 0, TSMC_TOTAL = 0, TSMC_PE = 0; // 動態從資料讀取台積電分數與本益比
 
 let STOCKS = [], MKT = { escape:0, charge:0, rows:[] };
@@ -745,7 +753,54 @@ function renderSignalCards(signals) {
     if (hintEl) hintEl.textContent = sig.threshold + '｜' + status;
   });
 }
+// ── 強勢股延續率卡（讀 fork 已算值，取日序列最後一列）──
+function parsePersistRows(rows) {
+  let latest = null;
+  (rows || []).forEach(row => {
+    const date = String((row && row[0]) || '').trim();
+    const rawRate = String((row && row[1]) ?? '').trim();
+    const state = String((row && row[2]) || '').trim();
+    if (!/^\d{4}[\/-]\d{1,2}[\/-]\d{1,2}/.test(date)) return;
+    if (isSheetError(rawRate)) return;
+    const rate = parseFloat(rawRate.replace(/[% ,]/g, ''));
+    if (!isFinite(rate)) return;
+    latest = { date, rate, state };
+  });
+  return latest;
+}
+function renderPersistCard(data) {
+  const card = document.getElementById('blk-4');
+  const valEl = document.getElementById('blk-4-val');
+  const hintEl = document.getElementById('blk-4-hint');
+  if (!card || !valEl) return;
+  if (!data) {
+    card.className = 'sig safe';
+    valEl.textContent = '讀取失敗';
+    if (hintEl) hintEl.textContent = '≥40% 延續70:30｜<40% 盤整80:20｜fork 日序列讀取失敗';
+    return;
+  }
+  const pct = data.rate <= 1.5 ? data.rate * 100 : data.rate;
+  const isTrend = data.state.includes('延續');
+  const stateLabel = data.state || '—';
+  const weights = isTrend ? '70:30' : data.state.includes('盤整') ? '80:20' : '';
+  card.className = 'sig ' + (isTrend ? 'ok' : 'safe');
+  valEl.textContent = pct.toFixed(2) + '%';
+  if (hintEl) {
+    hintEl.textContent = stateLabel + (weights ? ' ' + weights : '') +
+      '（基本面:技術）｜≥40% 延續70:30｜' + data.date;
+  }
+}
+function loadPersistRate() {
+  fetch(FORK_PERSIST_CSV)
+    .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
+    .then(text => {
+      const rows = Papa.parse(text, { header: false, skipEmptyLines: false }).data;
+      renderPersistCard(parsePersistRows(rows));
+    })
+    .catch(() => renderPersistCard(null));
+}
 function loadSignals() {
+  loadPersistRate();
   fetch(SIGNAL_CSV)
     .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
     .then(text => {
