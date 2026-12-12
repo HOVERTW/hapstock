@@ -383,7 +383,7 @@ th.hist-col{background:rgba(232,150,10,.06);border-left:.5px dashed var(--border
   <div class="persist-head">
     <div>
       <div class="persist-title">最新一期 Top20% 強勢股延續</div>
-      <div class="persist-sub">先以「日期＋股票代號」去重；以最近 5 個交易日報酬取前 20%，再與 5 個交易日後的 Top20% 做集合交集。每次只計算最新一期已完成 t+5 驗證的延續率；若日期分頁空白或缺漏，會自動往更早的有效交易資料遞補。</div>
+      <div class="persist-sub">強勢股＝近一個月漲幅前 20% 名單（代號去重）；每日延續率＝當日名單與前一月末基準名單的交集比例。數值由「選股回測fork」延續率日序列每日盤後算好，本頁直接讀取顯示、不重算。</div>
       <div class="persist-sub" id="persist-base-date">計算基準：最新資料</div>
     </div>
     <button class="persist-btn" onclick="loadPersistence(true)">↻ 立即更新</button>
@@ -411,11 +411,11 @@ th.hist-col{background:rgba(232,150,10,.06);border-left:.5px dashed var(--border
       <div class="persist-card-note" id="persist-market-note">等待資料</div>
     </div>
   </div>
-  <div id="persist-loading" class="persist-loading"><span class="spin"></span> 正在讀取11個有效交易日歷史資料（空白日期會往前遞補）...</div>
+  <div id="persist-loading" class="persist-loading"><span class="spin"></span> 正在讀取延續率日序列...</div>
   <div id="persist-table-wrap" class="persist-table-wrap" style="display:none">
     <table class="persist-table">
       <thead><tr>
-        <th>起始日</th><th>5日後日期</th><th>Top20% 樣本</th><th>仍在 Top20%</th><th>延續率</th><th>市場近月漲跌</th>
+        <th>前期基準日</th><th>最新日期</th><th>前期名單數</th><th>交集數</th><th>延續率</th><th>市場狀態</th>
       </tr></thead>
       <tbody id="persist-tbody"></tbody>
     </table>
@@ -491,6 +491,8 @@ th.hist-col{background:rgba(232,150,10,.06);border-left:.5px dashed var(--border
 <script>
 const STOCK_CSV = "https://docs.google.com/spreadsheets/d/1a7-82Bi2__vGzbXFV7EsJiugt7e87F36bxox3XjA5dQ/export?format=csv&gid=1374358104";
 const SIGNAL_CSV = "https://docs.google.com/spreadsheets/d/1AsmcyjX9mg9gKlRpocwS8fhuDcF_7H6vkDH_nGuRqO4/export?format=csv&gid=952203034";
+// 每日強勢股延續率：讀「選股回測fork」延續率日序列已算值（每日盤後更新），不在網頁重算
+const CONT_CSV = "https://docs.google.com/spreadsheets/d/12170ie-J0zr0uJLrKLMLu03iReoT_obEhuNPZn_8YkA/gviz/tq?tqx=out:csv&sheet=" + encodeURIComponent("延續率日序列");
 let TSMC_FUND = 0, TSMC_TOTAL = 0, TSMC_PE = 0; // 動態從資料讀取台積電分數與本益比
 
 let STOCKS = [], MKT = { escape:0, charge:0, rows:[] };
@@ -1452,12 +1454,6 @@ function renderPersistence(result, forceStatus) {
   if (hasRate) {
     wrap.style.display = 'block';
     const rateText = latest.rate.toFixed(1) + '%';
-    const marketText = !latest.marketMonth
-      ? '—'
-      : (latest.marketMonth.avgReturn >= 0 ? '+' : '') + latest.marketMonth.avgReturn.toFixed(2) + '%';
-    const marketColor = !latest.marketMonth
-      ? 'var(--text3)'
-      : (latest.marketMonth.avgReturn > 0 ? 'var(--green)' : latest.marketMonth.avgReturn < 0 ? 'var(--red)' : 'var(--text3)');
 
     tbody.innerHTML = '<tr>' +
       '<td>' + fmtDateObj(latest.startDate) + '</td>' +
@@ -1465,13 +1461,13 @@ function renderPersistence(result, forceStatus) {
       '<td>' + latest.sample + '</td>' +
       '<td>' + latest.remain + '</td>' +
       '<td class="persist-rate">' + rateText + '</td>' +
-      '<td style="font-weight:600;color:' + marketColor + '">' + marketText + '</td>' +
+      '<td style="font-weight:600">' + MARKET_STATUS + '</td>' +
       '</tr>';
 
     document.getElementById('persist-latest').textContent = rateText;
     document.getElementById('persist-latest-note').textContent =
-      fmtDateObj(latest.startDate) + ' → ' + fmtDateObj(latest.futureDate) +
-      '，' + latest.remain + '/' + latest.sample + ' 留存';
+      fmtDateObj(latest.futureDate) + ' 對比前期基準 ' + fmtDateObj(latest.startDate) +
+      '，交集 ' + latest.remain + '/' + latest.sample;
     document.getElementById('persist-updated').textContent =
       '依最新一期延續率判斷（門檻 40%）';
     PERSIST_DATA = [latest];
@@ -1514,9 +1510,9 @@ function renderPersistence(result, forceStatus) {
   finalizeWeightedScores();
 
   note.textContent = hasRate
-    ? '算法：先以「日期＋股票代號」去重；以起始日前 5 個有效交易日計算報酬並取前 20%，再與起始日後 5 個有效交易日的 Top20% 做集合交集。每次只顯示最新一期已完成 t+5 驗證的觀測。市場近月漲跌僅供參考，不參與總分加權。' +
+    ? '算法：強勢股＝近一個月漲幅前 20% 名單（代號去重）；每日延續率＝當日名單與前一月末基準名單交集÷前期名單數。數值讀自「選股回測fork」延續率日序列（每日盤後更新），本頁不重算。' +
       (forceStatus ? ' 剛剛完成手動更新。' : '')
-    : '目前可讀取的有效交易日快照不足 11 份，無法計算最新一期「5日報酬＋5日後持續Top20%」延續率。依設定，資料不足時市場狀態預設為「盤整」，總分仍以（基本面×0.8＋技術籌碼×0.2）×新聞熱度分數計算。' +
+    : '延續率日序列讀取失敗或無資料。依設定，資料不足時市場狀態預設為「盤整」，總分仍以（基本面×0.8＋技術籌碼×0.2）×新聞熱度分數計算。' +
       (forceStatus ? ' 剛剛完成手動更新。' : '');
 }
 
@@ -1526,17 +1522,41 @@ async function loadPersistence(force = false) {
   if (!loading) return;
 
   PERSIST_LOADING = true;
-  showScoreLoading('正在確認最新一期強勢股延續與總分加權...');
+  showScoreLoading('正在讀取每日強勢股延續率與總分加權...');
   loading.style.display = 'block';
-  loading.innerHTML = '<span class="spin"></span> 正在讀取11個有效交易日歷史資料（空白日期會往前遞補）...';
+  loading.innerHTML = '<span class="spin"></span> 正在讀取延續率日序列...';
 
-  // 固定這次請求的基準日，避免計算途中被其他日期的變更影響。
+  // 固定這次請求的基準日，避免讀取途中被其他日期的變更影響。
   const anchor = BASE_DATE ? new Date(BASE_DATE) : new Date();
   const shouldContinue = () => requestId === PERSIST_REQUEST_ID;
 
   try {
-    const result = await calculatePersistence(anchor, null, shouldContinue);
-    if (!shouldContinue() || !result) return;
+    // 直接讀 fork「延續率日序列」已算值：取基準日（含）以前最新一列
+    const resp = await fetch(CONT_CSV, { cache: 'no-store' });
+    if (!resp.ok) throw new Error('延續率日序列讀取失敗（HTTP ' + resp.status + '）');
+    const text = await resp.text();
+    const parsed = Papa.parse(text, { header: false, skipEmptyLines: true });
+    const all = (parsed.data || []).slice(1).map(r => {
+      const d = new Date(String(r[0] || '').replace(/\//g, '-'));
+      const rate = parseFloat(r[1]);
+      if (isNaN(d) || !Number.isFinite(rate)) return null;
+      return {
+        startDate: new Date(String(r[5] || '').replace(/\//g, '-')),
+        futureDate: d,
+        sample: parseInt(r[6] || r[3], 10),
+        remain: parseInt(r[4], 10),
+        rate: rate * 100,
+        status: String(r[2] || '').trim()
+      };
+    }).filter(Boolean).sort((a, b) => a.futureDate - b.futureDate);
+    const upto = all.filter(r => r.futureDate <= anchor);
+    const latest = upto.length ? upto[upto.length - 1] : null;
+    const result = {
+      rows: latest ? [latest] : [],
+      latestAvailable: latest ? latest.futureDate : null,
+      currentMarketMonth: null
+    };
+    if (!shouldContinue()) return;
 
     PERSIST_DATA = result.rows;
     PERSIST_LAST_DATE = result.latestAvailable;
@@ -2091,7 +2111,7 @@ function buildDailyExportSheet({label,status,marketReturn,stockText,persistence}
   aoa.push([]);
 
   // 只匯出最新一期 Top20 延續觀測。
-  aoa.push(['日期','市場情況','市場近一個月漲跌（參考）','起始日','5日後日期','Top20%樣本','仍在Top20%','延續率','觀測市場近一個月漲跌']);
+  aoa.push(['日期','市場情況','市場近一個月漲跌（參考）','前期基準日','最新日期','前期名單數','交集數','延續率','觀測市場近一個月漲跌']);
   persistRows.forEach(x=>{
     aoa.push([
       label,status||'',Number.isFinite(marketReturn)?marketReturn.toFixed(2)+'%':'',
