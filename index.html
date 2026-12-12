@@ -287,9 +287,9 @@ th.hist-col{background:rgba(232,150,10,.06);border-left:.5px dashed var(--border
       <div class="sig-hint" id="blk-2-hint">跨月持續&gt;200b 逃頂</div>
     </div>
     <div class="sig safe" id="blk-3">
-      <div class="sig-name" id="blk-3-name">TECL / 100MA</div>
+      <div class="sig-name" id="blk-3-name">TECL / 日100MA</div>
       <div class="sig-val" id="blk-3-val"><span class="spin"></span></div>
-      <div class="sig-hint" id="blk-3-hint">&lt;0.5 抄底</div>
+      <div class="sig-hint" id="blk-3-hint">&lt;0.5 抄底｜&gt;2.0 逃頂</div>
     </div>
   </div>
   <div class="env-row" id="env-row">
@@ -707,7 +707,7 @@ const SIGNAL_DEFS = [
   { key: '實質利率',       name: '實質利率（SOFR-CPI）', threshold: '<-2.5% 逃頂',       unit: '%',  digits: 2 },
   { key: 'M2 年增率',      name: 'M2 年增率',            threshold: '>9% 抄底',          unit: '%',  digits: 2 },
   { key: 'repo',           name: 'repo（十億美元）',     threshold: '跨月持續>200b 逃頂', unit: '',   digits: 1 },
-  { key: 'TECL / 100MA',   name: 'TECL / 100MA',         threshold: '<0.5 抄底',         unit: '',   digits: 3 },
+  { key: 'TECL / 100MA',   name: 'TECL / 日100MA',       threshold: '<0.5 抄底｜>2.0 逃頂', unit: '',   digits: 3 },
 ];
 function isSheetError(v) {
   return !v || /^#(REF|NUM|VALUE|DIV|NAME|N\/A|ERROR)/i.test(v);
