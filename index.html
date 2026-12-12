@@ -306,7 +306,7 @@ th.hist-col{background:rgba(232,150,10,.06);border-left:.5px dashed var(--border
       </button>
     </div>
     <div class="alert0050-meta" id="alert0050-meta">
-      <span class="alert0050-pill">最新交易日 / 還原收盤：<strong id="a0050-latest-px">—</strong></span>
+      <span class="alert0050-pill">最新交易日 / 還原收盤（向後還原）：<strong id="a0050-latest-px">—</strong></span>
       <span class="alert0050-pill">聯集收盤操作：<strong id="a0050-action">—</strong></span>
     </div>
   </div>
@@ -325,7 +325,7 @@ th.hist-col{background:rgba(232,150,10,.06);border-left:.5px dashed var(--border
       <b>聯集與績效（與預警表相同的逐日部位）</b>
       <p>任一策略持有，聯集就持有；只有兩者都空手才空手。不使用投信覆寫。</p>
       <div class="alert0050-perf-wrap" id="a0050-perf-wrap">等待資料</div>
-      <div class="alert0050-perf-note">用預警表暖機後的還原收盤及聯集部位計算；當日收盤後切換部位，隔日報酬才反映。未扣交易成本、未計現金利息，並非實際成交績效。</div>
+      <div class="alert0050-perf-note">用預警表暖機後的還原收盤及聯集部位計算；部位變化以訊號當日收盤成交，買進扣手續費 0.0228%、賣出扣手續費 0.0228% 加證交稅 0.1%，空手期間現金年息 1.5%。買進持有未扣成本。並非實際成交績效。</div>
     </div>
   </div>
   <p id="a0050-status" role="status" style="font-size:11px;color:var(--text2);margin:0 0 8px">載入 V4 逐日資料中…</p>
@@ -2317,13 +2317,18 @@ function alert0050Stats(series) {
   const first = series[0];
   for (let i = 1; i < series.length; i++) {
     const p = series[i - 1], row = series[i];
+    // 訊號當日收盤成交：前日部位賺當日報酬，部位變化於當日收盤扣費
     if (p.union) equity *= row.close / p.close;
+    else equity *= 1 + 0.015 / 252; // 空手現金年息 1.5%
+    if (row.union !== p.union) {
+      equity *= row.union ? 1 - 0.000228 : 1 - 0.001228; // 買進手續費 0.0228%；賣出手續費 0.0228% 加證交稅 0.1%
+      changes.push(row);
+    }
     peak = Math.max(peak, equity);
     dd = Math.min(dd, equity / peak - 1);
     const holdEquity = row.close / first.close;
     holdPeak = Math.max(holdPeak, holdEquity);
     holdDD = Math.min(holdDD, holdEquity / holdPeak - 1);
-    if (row.union !== p.union) changes.push(row);
   }
   return { equity, dd, holdDD, changes };
 }
