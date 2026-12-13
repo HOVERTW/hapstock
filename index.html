@@ -308,14 +308,14 @@ th.hist-col{background:rgba(232,150,10,.06);border-left:.5px dashed var(--border
 .a0050-chart-controls button{font-size:11px;padding:4px 9px}
 .a0050-chart-controls button[aria-pressed="true"]{color:var(--blue);border-color:var(--blue);font-weight:600}
 .a0050-chart-scroll{overflow-x:auto;max-width:100%;border:.5px solid var(--border);border-radius:var(--r);background:var(--bg);-webkit-overflow-scrolling:touch}
-.a0050-chart-stage{min-width:760px;width:100%;height:410px;position:relative}
+.a0050-chart-stage{min-width:760px;width:100%;height:500px;position:relative}
 .a0050-chart-stage canvas{display:block;width:100%;height:100%;outline-offset:-3px;touch-action:pan-x pan-y}
 .a0050-chart-stage canvas:focus-visible{outline:2px solid var(--blue)}
 .a0050-chart-readout{min-height:1.5em;font-size:11.5px;font-variant-numeric:tabular-nums;font-weight:500;line-height:1.6;margin:7px 0 2px;overflow-wrap:anywhere}
 .a0050-chart-note{font-size:10.5px;color:var(--text2);line-height:1.55}
 .a0050-chart-status{font-size:11px;color:var(--text2);line-height:1.6;padding:8px 0}
 .a0050-chart [hidden]{display:none!important}
-@media(max-width:600px){.a0050-chart{padding:9px;min-width:0}.a0050-chart-stage{height:350px}.a0050-chart-title{font-size:12px}}
+@media(max-width:600px){.a0050-chart{padding:9px;min-width:0}.a0050-chart-stage{height:440px}.a0050-chart-title{font-size:12px}}
 
 </style>
 </head>
@@ -471,7 +471,7 @@ th.hist-col{background:rgba(232,150,10,.06);border-left:.5px dashed var(--border
   </div>
   <div class="a0050-chart" id="a0050-chart" aria-label="0050 K線與 v5 買賣訊號（聯集加四訊號）">
     <div class="a0050-chart-head">
-      <div class="a0050-chart-title">0050 日K線｜最近 10 次 v5 買賣訊號（聯集＋四訊號）</div>
+      <div class="a0050-chart-title">0050 日K線｜近 10 次均線買賣＋期間抄底逃頂訊號</div>
       <div class="a0050-chart-controls" id="a0050-chart-controls" hidden>
         <button type="button" data-a0050-range="all" aria-pressed="true">完整訊號區間</button>
         <button type="button" data-a0050-range="60" aria-pressed="false">最近 60 個交易日</button>
@@ -488,11 +488,11 @@ th.hist-col{background:rgba(232,150,10,.06);border-left:.5px dashed var(--border
     <p id="a0050-chart-status" class="a0050-chart-status" role="status">等待已核對行情與訊號…</p>
     <div id="a0050-chart-scroll" class="a0050-chart-scroll" hidden>
       <div class="a0050-chart-stage" id="a0050-chart-stage">
-        <canvas id="a0050-chart-canvas" tabindex="0" aria-label="0050 還原日K線，最近十次 v5 買賣標記，含聯集與四訊號原因。使用左右方向鍵查看交易日。"></canvas>
+        <canvas id="a0050-chart-canvas" tabindex="0" aria-label="0050 還原日K線，近十次均線買賣與期間全部抄底逃頂訊號標記，含聯集與四訊號原因。使用左右方向鍵查看交易日。"></canvas>
       </div>
     </div>
     <p id="a0050-chart-readout" class="a0050-chart-readout"></p>
-    <p class="a0050-chart-note">標記為正式 v5（聯集＋上櫃投信＋四訊號：實質利率逃、M2衝、repo逃、TECL未還原衝／逃）部位切換當日收盤，★ 後直接標明是哪個四訊號（★TECL、★實質利率、★M2、★REPO）；點按標記看完整買賣原因（含衝／逃、觸發／解除）。歷史歸因至 2026/12/11，之後聯集切換自動標記、新四訊號以追蹤表燈號為準。非實際成交。</p>
+    <p class="a0050-chart-note">圖表起點涵蓋近 10 次聯集均線買賣（起點再往前 20 個交易日），期間內正式 v5（聯集＋上櫃投信＋四訊號：實質利率逃、M2衝、repo逃、TECL未還原衝／逃）全部買賣與抄底逃頂觸發／解除都標記，★ 後直接標明是哪個四訊號（★TECL、★實質利率、★M2、★REPO）；點按標記看完整買賣原因（含衝／逃、觸發／解除）。歷史歸因至 2026/12/11，之後聯集切換自動標記、新四訊號以追蹤表燈號為準。非實際成交。</p>
   </div>
 
 </div>
@@ -2219,15 +2219,44 @@ function v5ChartTrades(series) {
   return trades;
 }
 
+/* 圖表預設視窗：起點涵蓋近 10 次聯集均線買賣（changes 為聯集部位切換），
+   再往前留 20 個交易日；標記包含該期間全部 v5 買賣（含四訊號抄底逃頂
+   觸發／解除），以及近 10 次聯集中未造成 v5 部位切換的均線買賣。 */
 function alert0050ChartStart(series, changes) {
-  const markers = v5ChartTrades(series).slice(-10);
-  const firstSignal = markers.length ? series.findIndex(x => x.dt === markers[0].dt) : series.length - 100;
-  return Math.max(0, Math.min(firstSignal - 20, series.length - 60));
+  const recentUnion = (changes || []).slice(-10);
+  const firstUnion = recentUnion.length ? series.findIndex(x => x.dt === recentUnion[0].dt) : series.length - 100;
+  return Math.max(0, Math.min(firstUnion - 20, series.length - 60));
+}
+
+function alert0050ChartMarkers(series, changes) {
+  const start = alert0050ChartStart(series, changes);
+  const startDt = series[start].dt;
+  const byDate = new Map();
+  for (const trade of v5ChartTrades(series)) {
+    if (trade.dt >= startDt) byDate.set(trade.dt, {...trade});
+  }
+  const indexByDate = new Map(series.map((row, i) => [row.dt, i]));
+  for (const row of (changes || []).slice(-10)) {
+    const i = indexByDate.get(row.dt);
+    const prev = i > 0 ? series[i - 1] : null;
+    const parts = [];
+    if (prev && row.ladder !== prev.ladder) parts.push('聯集·均線階梯' + (row.union ? '買入' : '賣出'));
+    if (prev && row.trend !== prev.trend) parts.push('聯集·趨勢加急跌' + (row.union ? '買入' : '賣出'));
+    const unionReason = parts.join('＋') || ('聯集' + (row.union ? '買入' : '賣出'));
+    const existing = byDate.get(row.dt);
+    if (existing) {
+      if (!existing.reason.includes('聯集')) existing.reason += '＋' + unionReason;
+    } else {
+      byDate.set(row.dt, {dt: row.dt, buy: !!row.union, signal: false, signalLabel: '',
+        reason: unionReason + '（v5部位未切換）'});
+    }
+  }
+  return [...byDate.values()].sort((a, b) => a.dt < b.dt ? -1 : a.dt > b.dt ? 1 : 0);
 }
 
 function buildAlert0050Chart(series, changes, prices) {
   const trades = v5ChartTrades(series);
-  const markers = trades.slice(-10);
+  const markers = alert0050ChartMarkers(series, changes);
   const start = alert0050ChartStart(series, changes);
   const markerByDate = new Map(markers.map((t, i) => [t.dt, {...t, index: i + 1}]));
   // v5 部位：由全部交易推導（首筆前空手）
@@ -2279,6 +2308,9 @@ function setAlert0050ChartRange(mode) {
   if (!a0050Chart) return;
   a0050Chart.mode = mode === '60' ? '60' : 'all';
   a0050Chart.selected = null;
+  // 完整區間約四百多個交易日，加寬畫布（可橫向捲動）避免K線與標籤擠在一起
+  a0050ChartEl('stage').style.minWidth = a0050Chart.mode === '60'
+    ? '760px' : Math.max(760, Math.min(1280, Math.round(a0050Chart.rows.length * 2.8))) + 'px';
   a0050ChartEl('controls').querySelectorAll('button').forEach(button =>
     button.setAttribute('aria-pressed', String(button.dataset.a0050Range === a0050Chart.mode)));
   drawAlert0050Chart();
@@ -2293,7 +2325,7 @@ function alert0050ChartReadout(row, rows) {
   const count = rows.filter(r => r.marker).length;
   a0050ChartEl('readout').textContent = row.dt + ' ｜ 開 ' + f(row.open) + '　高 ' + f(row.high) + '　低 ' + f(row.low) +
     '　收 ' + f(row.close) + ' ｜ v5 ' + (row.union ? '持有' : '空手') + signal +
-    '　（圖示 ' + count + ' 次切換，' + rows[0].dt + '～' + rows[rows.length - 1].dt + '）';
+    '　（圖示 ' + count + ' 個買賣標記，' + rows[0].dt + '～' + rows[rows.length - 1].dt + '）';
 }
 
 function drawAlert0050Chart() {
@@ -2313,9 +2345,33 @@ function drawAlert0050Chart() {
   const ink = color('--text','#222'), muted = color('--text2','#666'), grid = color('--border','rgba(128,128,128,.2)');
   const buyColor = color('--green','#15805e'), sellColor = color('--red','#c14330');
   const bg = color('--bg','#fff'), axis = color('--border2','#aaa');
-  const left = 12, right = width - 62, top = 32, bottom = height - 65;
+  const left = 12, right = width - 62;
   const step = (right-left)/rows.length;
   const x = i => left + (i+0.5)*step;
+  // 買賣標籤多列排版：標籤置中於訊號日，水平重疊時往下一列放，避免互相遮蓋。
+  // 先算列數，再決定K線區上下邊界。
+  const labelH = 19, labelGap = 5, lanePitch = labelH + 4;
+  ctx.font='600 11px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif';
+  const marks=rows.flatMap((r,i)=>r.marker?[{row:r,i,x:x(i)}]:[]);
+  for(const m of marks){
+    m.text=(m.row.marker.buy?'買':'賣')+' '+m.row.dt.slice(5)+
+      (m.row.marker.signalLabel?' ★'+m.row.marker.signalLabel:'');
+    m.labelW=Math.max(72,Math.ceil(ctx.measureText(m.text).width)+14);
+    m.labelX=Math.max(left,Math.min(right-m.labelW,m.x-m.labelW/2));
+  }
+  const laneCount={true:0,false:0};
+  for(const buy of [true,false]){
+    const laneEnds=[];
+    for(const m of marks.filter(m=>m.row.marker.buy===buy)){
+      let lane=laneEnds.findIndex(end=>m.labelX>=end+labelGap);
+      if(lane<0){lane=laneEnds.length;laneEnds.push(0);}
+      laneEnds[lane]=m.labelX+m.labelW;
+      m.lane=lane;
+    }
+    laneCount[buy]=Math.max(1,laneEnds.length);
+  }
+  const top = 10 + laneCount[true]*lanePitch;
+  const bottom = height - 38 - laneCount[false]*lanePitch;
   const min = Math.min(...rows.map(r=>r.low)), max = Math.max(...rows.map(r=>r.high));
   const pad = Math.max((max-min)*.075, .5);
   const lo = min-pad, hi = max+pad;
@@ -2357,30 +2413,14 @@ function drawAlert0050Chart() {
     ctx.fillRect(xx-bodyWidth/2,a,bodyWidth,Math.max(1,b-a));
   }
   ctx.strokeStyle=axis;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(left,bottom);ctx.lineTo(right,bottom);ctx.lineTo(right,top);ctx.stroke();
-  // Place the date labels in two independent strips so clustered switches stay legible.
   // Every leader ends at the exact signal-date close, with no displaced price anchor.
-  const marks=rows.flatMap((r,i)=>r.marker?[{row:r,i,x:x(i),y:y(r.close)}]:[]);
-  const labelH=21, gap=5;
-  ctx.font='600 11px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif';
-  for(const m of marks){
-    m.text=(m.row.marker.buy?'買':'賣')+' '+m.row.dt.slice(5)+
-      (m.row.marker.signalLabel?' ★'+m.row.marker.signalLabel:'');
-    m.labelW=Math.max(84,Math.ceil(ctx.measureText(m.text).width)+16);
-  }
+  for(const m of marks) m.y=y(m.row.close);
   for(const buy of [true,false]){
     const batch=marks.filter(m=>m.row.marker.buy===buy);
     if(!batch.length)continue;
-    for(let i=0;i<batch.length;i++){
-      const m=batch[i];
-      m.labelX=Math.max(left,Math.min(right-m.labelW,m.x-m.labelW/2));
-      if(i)m.labelX=Math.max(m.labelX,batch[i-1].labelX+batch[i-1].labelW+gap);
-    }
-    if(batch[batch.length-1].labelX+batch[batch.length-1].labelW>right){
-      batch[batch.length-1].labelX=right-batch[batch.length-1].labelW;
-      for(let i=batch.length-2;i>=0;i--)batch[i].labelX=Math.min(batch[i].labelX,batch[i+1].labelX-batch[i].labelW-gap);
-    }
-    const labelY=buy?5:bottom+8, c=buy?buyColor:sellColor;
+    const c=buy?buyColor:sellColor;
     for(const m of batch){
+      const labelY=buy?5+m.lane*lanePitch:bottom+6+m.lane*lanePitch;
       const cx=m.labelX+m.labelW/2, cy=buy?labelY+labelH:labelY;
       ctx.save();ctx.strokeStyle=c;ctx.globalAlpha=.55;ctx.lineWidth=1;ctx.setLineDash([3,3]);
       ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(m.x,buy?top:bottom);ctx.lineTo(m.x,m.y);ctx.stroke();ctx.restore();
