@@ -34,6 +34,44 @@ button:hover{background:var(--bg2)}
 .charging{background:rgba(200,146,10,.1);border-color:var(--gold)!important}.charging .sig-val{color:#854f0b}
 .escaping{background:rgba(216,90,48,.1);border-color:var(--red)!important}.escaping .sig-val{color:#993c1d}
 .ok{background:rgba(29,158,117,.08);border-color:var(--green)!important}.ok .sig-val{color:#0f6e56}
+
+/* ── 進場標的判斷：強勢股延續率 ── */
+#blk-4{--regime-ink:#475569;--regime-tint:#f1f5f9;--regime-border:#94a3b8;background:var(--regime-tint);border:1.5px solid var(--regime-border);border-left:5px solid var(--regime-ink);padding:14px 18px;margin-bottom:13px;display:grid;grid-template-columns:minmax(0,1fr) minmax(220px,0.85fr);gap:12px 28px;align-items:center;min-width:0}
+#blk-4.is-range{--regime-ink:#185fa5;--regime-tint:#eaf3fc;--regime-border:#87b6e5}
+#blk-4.is-trend{--regime-ink:#087457;--regime-tint:#e6f5ed;--regime-border:#73c7a5}
+#blk-4 .regime-label{font-size:12px;font-weight:700;color:var(--regime-ink);margin-bottom:7px}
+#blk-4 .regime-headline{display:flex;flex-wrap:wrap;align-items:center;gap:9px;margin-bottom:7px}
+#blk-4 .regime-state{font-size:18px;line-height:1.2;font-weight:800;letter-spacing:1px;border-radius:7px;padding:6px 10px;background:var(--regime-ink);color:#fff;white-space:nowrap}
+#blk-4 .regime-action{font-size:clamp(22px,2.4vw,30px);line-height:1.2;font-weight:800;color:var(--regime-ink);letter-spacing:.5px;overflow-wrap:anywhere}
+#blk-4 .regime-weights{font-size:12px;color:var(--text2);font-weight:600;line-height:1.5}
+#blk-4 .regime-metric{min-width:0}
+#blk-4 .regime-metric-row{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:5px 10px;margin-bottom:9px}
+#blk-4 .regime-date{font-size:11px;color:var(--text2);white-space:nowrap}
+#blk-4 .regime-rate{font-size:28px;line-height:1.15;font-weight:800;color:var(--regime-ink);font-variant-numeric:tabular-nums}
+#blk-4 .regime-track{height:12px;position:relative;background:var(--bg);border:1px solid var(--regime-border);border-radius:8px;margin-bottom:5px;overflow:hidden}
+#blk-4 .regime-fill{height:100%;width:0;background:var(--regime-ink);border-radius:6px;max-width:100%}
+#blk-4 .regime-cutoff{position:absolute;left:40%;top:0;bottom:0;width:3px;transform:translateX(-50%);background:var(--text);box-shadow:0 0 0 1px var(--bg)}
+#blk-4 .regime-scale{display:grid;grid-template-columns:2fr 3fr;gap:0;font-size:11px;font-weight:600;color:var(--text2);line-height:1.4}
+#blk-4 .regime-scale span:first-child{text-align:left}
+#blk-4 .regime-scale span:last-child{text-align:right}
+#blk-4.is-range .regime-scale span:first-child,#blk-4.is-trend .regime-scale span:last-child{color:var(--regime-ink);font-weight:800}
+#blk-4 .regime-cutoff-caption{font-size:10px;color:var(--text2);margin-top:4px;text-align:center}
+#blk-4 .regime-note{grid-column:1/-1;font-size:11px;color:var(--text2);border-top:1px solid var(--regime-border);padding-top:7px;line-height:1.45}
+@media(prefers-color-scheme:dark){
+ #blk-4{--regime-ink:#b1bdcd;--regime-tint:#2c3542;--regime-border:#626f81}
+ #blk-4.is-range{--regime-ink:#8bc0f4;--regime-tint:#233c55;--regime-border:#47759e}
+ #blk-4.is-trend{--regime-ink:#7ce1b7;--regime-tint:#1d4437;--regime-border:#428369}
+ #blk-4 .regime-state{color:#152132}
+}
+@media(max-width:600px){
+ #blk-4{grid-template-columns:minmax(0,1fr);gap:10px;padding:12px 13px;margin-bottom:12px}
+ #blk-4 .regime-label{margin-bottom:5px}
+ #blk-4 .regime-state{font-size:16px}
+ #blk-4 .regime-action{font-size:25px}
+ #blk-4 .regime-rate{font-size:25px}
+ #blk-4 .regime-note{padding-top:6px}
+}
+
 .env-row{display:flex;gap:6px;flex-wrap:wrap}
 .etag{font-size:11px;padding:3px 10px;border-radius:12px;font-weight:500}
 .etag-gold{background:#faeeda;color:#854f0b}
@@ -179,7 +217,7 @@ th.hist-col{background:rgba(232,150,10,.06);border-left:.5px dashed var(--border
 .spin{display:inline-block;width:16px;height:16px;border:2px solid var(--border2);border-top-color:var(--blue);border-radius:50%;animation:sp .8s linear infinite;vertical-align:middle;margin-right:6px}
 @keyframes sp{to{transform:rotate(360deg)}}
 .loading{padding:2rem;text-align:center;color:var(--text2)}
-@media(max-width:768px){.sig-row{grid-template-columns:repeat(2,minmax(0,1fr))}#blk-4{grid-column:span 2}.shell{border:none}}
+@media(max-width:768px){.sig-row{grid-template-columns:repeat(2,minmax(0,1fr))}.shell{border:none}}
 .info-btn{display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;margin-left:4px;padding:0;border:1px solid var(--border2);border-radius:50%;background:var(--bg);color:var(--text2);font-size:9px;line-height:1;cursor:pointer;vertical-align:middle;font-weight:700}
 .info-btn:hover{color:var(--text);border-color:var(--text2);background:var(--bg2)}
 .info-pop{position:fixed;z-index:10001;display:none;max-width:min(430px,calc(100vw - 24px));padding:11px 13px;border:1px solid var(--border2);border-radius:10px;background:var(--bg);color:var(--text);box-shadow:0 10px 30px rgba(0,0,0,.18);font-size:11px;line-height:1.6;white-space:normal}
@@ -290,6 +328,26 @@ th.hist-col{background:rgba(232,150,10,.06);border-left:.5px dashed var(--border
 </div>
 
 <div class="mkt">
+  <div class="sig regime-card" id="blk-4" aria-live="polite">
+    <div>
+      <div class="regime-label" id="blk-4-name">強勢股延續率｜進場標的判斷</div>
+      <div class="regime-headline">
+        <span class="regime-state" id="blk-4-state">判斷中</span>
+        <span class="regime-action" id="blk-4-action">載入資料…</span>
+      </div>
+      <div class="regime-weights" id="blk-4-hint">等待最新資料</div>
+    </div>
+    <div class="regime-metric">
+      <div class="regime-metric-row">
+        <div class="regime-rate" id="blk-4-val"><span class="spin"></span></div>
+        <span class="regime-date" id="blk-4-date"></span>
+      </div>
+      <div class="regime-track" aria-hidden="true"><div class="regime-fill" id="blk-4-fill"></div><span class="regime-cutoff"></span></div>
+      <div class="regime-scale"><span>&lt;40% 盤整・大盤</span><span>≥40% 延續・個股</span></div>
+      <div class="regime-cutoff-caption">40% 切換門檻</div>
+    </div>
+    <div class="regime-note">只判斷進場標的；實際進出場時機仍依原有買賣訊號。</div>
+  </div>
   <div class="section-label">抄底 逃頂訊號</div>
   <div class="sig-row">
     <div class="sig safe" id="blk-0">
@@ -311,11 +369,6 @@ th.hist-col{background:rgba(232,150,10,.06);border-left:.5px dashed var(--border
       <div class="sig-name" id="blk-3-name">TECL / 日100MA</div>
       <div class="sig-val" id="blk-3-val"><span class="spin"></span></div>
       <div class="sig-hint" id="blk-3-hint">&lt;0.5 抄底｜&gt;2.0 逃頂</div>
-    </div>
-    <div class="sig safe" id="blk-4">
-      <div class="sig-name" id="blk-4-name">強勢股延續率</div>
-      <div class="sig-val" id="blk-4-val"><span class="spin"></span></div>
-      <div class="sig-hint" id="blk-4-hint">≥40% 延續70:30｜&lt;40% 盤整80:20</div>
     </div>
   </div>
   <div class="env-row" id="env-row">
@@ -806,23 +859,30 @@ function renderPersistCard(data) {
   const card = document.getElementById('blk-4');
   const valEl = document.getElementById('blk-4-val');
   const hintEl = document.getElementById('blk-4-hint');
-  if (!card || !valEl) return;
-  if (!data) {
-    card.className = 'sig safe';
-    valEl.textContent = '讀取失敗';
-    if (hintEl) hintEl.textContent = '≥40% 延續70:30｜<40% 盤整80:20｜fork 日序列讀取失敗';
+  const stateEl = document.getElementById('blk-4-state');
+  const actionEl = document.getElementById('blk-4-action');
+  const dateEl = document.getElementById('blk-4-date');
+  const fillEl = document.getElementById('blk-4-fill');
+  if (![card,valEl,hintEl,stateEl,actionEl,dateEl,fillEl].every(Boolean)) return;
+  const pct = data ? (data.rate <= 1.5 ? data.rate * 100 : data.rate) : NaN;
+  const valid = !!data && Number.isFinite(pct) && pct >= 0 && pct <= 100;
+  const isTrend = valid && String(data.state || '').includes('延續');
+  const isRange = valid && String(data.state || '').includes('盤整');
+  const consistent = valid && (isTrend !== isRange) && isTrend === (pct >= 40);
+  valEl.textContent = valid ? pct.toFixed(2) + '%' : '—';
+  dateEl.textContent = valid ? data.date : '';
+  fillEl.style.width = valid ? pct + '%' : '0%';
+  if (!consistent) {
+    card.className = 'sig regime-card';
+    stateEl.textContent = '待確認';
+    actionEl.textContent = '暫不判斷';
+    hintEl.textContent = valid ? '市場狀態與 40% 門檻不一致，請核對來源' : '延續率資料未取得，請重新整理';
     return;
   }
-  const pct = data.rate <= 1.5 ? data.rate * 100 : data.rate;
-  const isTrend = data.state.includes('延續');
-  const stateLabel = data.state || '—';
-  const weights = isTrend ? '70:30' : data.state.includes('盤整') ? '80:20' : '';
-  card.className = 'sig ' + (isTrend ? 'ok' : 'safe');
-  valEl.textContent = pct.toFixed(2) + '%';
-  if (hintEl) {
-    hintEl.textContent = stateLabel + (weights ? ' ' + weights : '') +
-      '（基本面:技術）｜≥40% 延續70:30｜' + data.date;
-  }
+  card.className = 'sig regime-card ' + (isTrend ? 'is-trend' : 'is-range');
+  stateEl.textContent = isTrend ? '延續' : '盤整';
+  actionEl.textContent = isTrend ? '挑選個股' : '買大盤';
+  hintEl.textContent = '基本面 : 技術籌碼 = ' + (isTrend ? '70 : 30' : '80 : 20');
 }
 function loadPersistRate() {
   fetchPersistSeries()
