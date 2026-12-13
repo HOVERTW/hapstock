@@ -770,7 +770,7 @@ const SIGNAL_DEFS = [
   { key: '實質利率',       name: '實質利率（SOFR-CPI）', threshold: '<-2.5% 逃頂',       unit: '%',  digits: 2 },
   { key: 'M2 年增率',      name: 'M2 年增率',            threshold: '>9% 抄底',          unit: '%',  digits: 2 },
   { key: 'repo',           name: 'repo（十億美元）',     threshold: '跨月持續>200b 逃頂', unit: '',   digits: 1 },
-  { key: 'TECL / 100MA',   name: 'TECL / 日100MA',       threshold: '<0.5 抄底｜>2.0 逃頂', unit: '',   digits: 3 },
+  { key: 'TECL / 100MA',   name: 'TECL / 日100MA（未還原）', threshold: '<0.5 抄底｜>2.0 逃頂（未還原價）', unit: '',   digits: 3 },
 ];
 function isSheetError(v) {
   return !v || /^#(REF|NUM|VALUE|DIV|NAME|N\/A|ERROR)/i.test(v);
