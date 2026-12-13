@@ -406,7 +406,8 @@ th.hist-col{background:rgba(232,150,10,.06);border-left:.5px dashed var(--border
     </div>
     <div class="alert0050-meta" id="alert0050-meta">
       <span class="alert0050-pill">最新交易日 / 還原收盤（向後還原）：<strong id="a0050-latest-px">—</strong></span>
-      <span class="alert0050-pill">聯集收盤操作：<strong id="a0050-action">—</strong></span>
+      <span class="alert0050-pill">策略建議操作：<strong id="a0050-action">—</strong></span>
+      <span class="alert0050-pill" id="a0050-action-basis">判定依據：等待 v5 部位與延續率</span>
     </div>
   </div>
   <div id="alert0050-info" class="info-pop alert0050-pop" role="region" aria-label="V4 訊號規則與績效"
@@ -872,6 +873,35 @@ function persistRowForDate(series, anchor) {
   });
   return chosen;
 }
+/* 策略建議操作三態：v5 空手→維持空手；v5 持有＋延續率≥40%（延續）→選個股；
+   v5 持有＋延續率<40%（盤整）→買大盤。延續率未取得時預設盤整（買大盤），與總分加權一致。 */
+let STRATEGY_V5 = null;      // {holding, dt, reason}，由 loadAlert0050 依 v5 交易清單填入
+let STRATEGY_PERSIST = null; // {pct, isTrend}，由 renderPersistCard 填入
+function renderStrategyRecommendation() {
+  const el = document.getElementById('a0050-action');
+  const basisEl = document.getElementById('a0050-action-basis');
+  if (!el || !basisEl) return;
+  if (!STRATEGY_V5) {
+    el.textContent = '—';
+    basisEl.textContent = '判定依據：等待 v5 部位與延續率';
+    return;
+  }
+  const v5Text = 'v5 ' + (STRATEGY_V5.holding ? '持有' : '空手') +
+    '（' + STRATEGY_V5.dt + (STRATEGY_V5.holding ? ' 買進：' : ' 賣出：') + STRATEGY_V5.reason + '）';
+  if (!STRATEGY_V5.holding) {
+    el.textContent = '維持空手';
+    basisEl.textContent = '判定依據：' + v5Text + ' → 維持空手';
+  } else if (STRATEGY_PERSIST && STRATEGY_PERSIST.isTrend) {
+    el.textContent = '選個股';
+    basisEl.textContent = '判定依據：' + v5Text + '＋延續率 ' + STRATEGY_PERSIST.pct.toFixed(2) + '% ≥ 40% 延續 → 選個股';
+  } else if (STRATEGY_PERSIST) {
+    el.textContent = '買大盤';
+    basisEl.textContent = '判定依據：' + v5Text + '＋延續率 ' + STRATEGY_PERSIST.pct.toFixed(2) + '% < 40% 盤整 → 買大盤';
+  } else {
+    el.textContent = '買大盤';
+    basisEl.textContent = '判定依據：' + v5Text + '＋延續率未取得，預設盤整 → 買大盤';
+  }
+}
 function renderPersistCard(data) {
   const card = document.getElementById('blk-4');
   const valEl = document.getElementById('blk-4-val');
@@ -889,6 +919,8 @@ function renderPersistCard(data) {
   valEl.textContent = valid ? pct.toFixed(2) + '% ' + (pct >= 40 ? '≥' : '<') + ' 40%' : '—';
   dateEl.textContent = valid ? data.date : '';
   fillEl.style.width = valid ? pct + '%' : '0%';
+  STRATEGY_PERSIST = consistent ? {pct, isTrend} : null;
+  renderStrategyRecommendation();
   if (!consistent) {
     card.className = 'sig regime-card';
     stateEl.textContent = '待確認';
@@ -2522,7 +2554,13 @@ async function loadAlert0050() {
     const pct = n => (n * 100).toFixed(1) + '%';
     const position = n => n ? '持有' : '空手';
     text('latest-px', last.dt + ' ｜ ' + last.close.toFixed(2));
-    text('action', prev.union === last.union ? '維持' + position(last.union) : last.union ? '買進' : '賣出');
+    // 策略建議操作：v5 部位（聯集＋上櫃投信＋四訊號）× 延續率市場狀態三態判定
+    const v5Trades = v5ChartTrades(series);
+    const lastV5Trade = [...v5Trades].reverse().find(t => t.dt <= last.dt);
+    STRATEGY_V5 = lastV5Trade
+      ? {holding: lastV5Trade.buy, dt: lastV5Trade.dt, reason: lastV5Trade.reason}
+      : {holding: false, dt: last.dt, reason: '尚無 v5 買進紀錄'};
+    renderStrategyRecommendation();
     text('status', '行情與聯集部位已核對；依預警表更新，不代表實際成交。');
     const pos = n => '<strong class="alert0050-status-' + (n ? 'ok' : 'neutral') + '">' + position(n) + '</strong>';
     // 門檻顯示：目前值 vs 門檻，接近觸發時醒目提示，讓用戶知道達到多少要操作、是否快到。
@@ -2582,7 +2620,7 @@ async function loadAlert0050() {
     ).join('');
     // 最近 10 次 v5 切換（均線策略＋上櫃投信＋四訊號抄底逃頂），與 K 線圖 171 筆歸因同一清單
     const closeByDate = new Map(series.map(row => [row.dt, row.close]));
-    el('rec-tbody').innerHTML = v5ChartTrades(series).slice(-10).reverse().map(trade =>
+    el('rec-tbody').innerHTML = v5Trades.slice(-10).reverse().map(trade =>
       '<tr><td>' + trade.dt + '</td><td><span class="alert0050-badge alert0050-badge-' +
       (trade.buy ? 'buy">買進' : 'sell">賣出') + '</span></td><td>' +
       (closeByDate.has(trade.dt) ? closeByDate.get(trade.dt).toFixed(2) : '—') +
@@ -2599,7 +2637,10 @@ async function loadAlert0050() {
     resetAlert0050Chart('聯集行情尚未核對，暫不顯示K線及買賣標記。');
     text('status', '暫時無法核對最新行情與部位，請稍後重新整理。');
     text('latest-px', '—');
+    STRATEGY_V5 = null;
+    renderStrategyRecommendation();
     text('action', '不顯示操作');
+    text('action-basis', '判定依據：行情與部位未核對');
     el('ma-tbody').innerHTML = '<tr><td colspan="3">暫無已核對資料</td></tr>';
     el('rec-tbody').innerHTML = '<tr><td colspan="4">暫無已核對資料</td></tr>';
     text('perf-wrap', '暫無已核對資料');
