@@ -384,50 +384,6 @@ th.hist-col{background:rgba(232,150,10,.06);border-left:.5px dashed var(--border
   </div>
 </div>
 
-<div class="persistence">
-  <div class="persist-head">
-    <div>
-      <div class="persist-title">最新一期 Top20% 強勢股延續</div>
-      <div class="persist-sub">先以「日期＋股票代號」去重；以最近 5 個交易日報酬取前 20%，再與 5 個交易日後的 Top20% 做集合交集。每次只計算最新一期已完成 t+5 驗證的延續率；若日期分頁空白或缺漏，會自動往更早的有效交易資料遞補。</div>
-      <div class="persist-sub" id="persist-base-date">計算基準：最新資料</div>
-    </div>
-    <button class="persist-btn" onclick="loadPersistence(true)">↻ 立即更新</button>
-  </div>
-  <div class="persist-grid">
-    <div class="persist-card" id="persist-latest-card">
-      <div class="persist-card-name">最新一期延續率</div>
-      <div class="persist-card-val" id="persist-latest">—</div>
-      <div class="persist-card-note" id="persist-latest-note">等待資料</div>
-    </div>
-    <div class="persist-card" id="persist-signal-card">
-      <div class="persist-card-name">強勢股狀態</div>
-      <div class="persist-card-val"><span id="persist-signal">—</span><button class="info-btn" type="button" onclick="toggleInfo('status-info', this)">i</button></div>
-      <div class="persist-card-note" id="persist-updated">資料尚未完成</div>
-    </div>
-    <div id="status-info" class="info-pop">
-      <b>市場狀態與總分計算</b><br>
-      <b>盤整</b>：總分 =（基本面×0.8 + 技術籌碼×0.2）×新聞熱度分數；1.00 → ×1，1.05 → ×1.10，1.10 → ×1.15，1.15/1.20 → ×1.2，1.25 → ×1.1，1.30/1.35 → ×1，1.40/1.45/1.50 → ×0.90。<br>
-      <b>延續</b>：總分 =（基本面×0.7 + 技術籌碼×0.3）×新聞熱度分數；新聞熱度 1.00 → ×1.00、1.05 → ×1.05、1.10/1.15 → ×1.10、1.20/1.25 → ×1.15、1.30/1.35 → ×1.20、1.40/1.45 → ×1.25、1.50 → ×1.30。<br>
-      強勢股最新一期延續率 ≥ 40% 判定為「延續」，< 40% 判定為「盤整」；資料不足時預設採「盤整」加權。
-    </div>
-    <div class="persist-card" id="persist-market-card">
-      <div class="persist-card-name">整體市場近一個月漲跌</div>
-      <div class="persist-card-val" id="persist-market-month">—</div>
-      <div class="persist-card-note" id="persist-market-note">等待資料</div>
-    </div>
-  </div>
-  <div id="persist-loading" class="persist-loading"><span class="spin"></span> 正在讀取11個有效交易日歷史資料（空白日期會往前遞補）...</div>
-  <div id="persist-table-wrap" class="persist-table-wrap" style="display:none">
-    <table class="persist-table">
-      <thead><tr>
-        <th>起始日</th><th>5日後日期</th><th>Top20% 樣本</th><th>仍在 Top20%</th><th>延續率</th><th>市場近月漲跌</th>
-      </tr></thead>
-      <tbody id="persist-tbody"></tbody>
-    </table>
-  </div>
-  <div id="persist-note" class="persist-note"></div>
-</div>
-
 <div class="stocks">
   <div class="stock-head">
     <div>
@@ -466,7 +422,7 @@ th.hist-col{background:rgba(232,150,10,.06);border-left:.5px dashed var(--border
     <b>總分計算方式</b><br>
     <b>盤整</b>：（基本面×0.8 + 技術籌碼×0.2）× 新聞熱度分數；1.00→×1，1.05→×1.10，1.10→×1.15，1.15/1.20→×1.2，1.25→×1.1，1.30/1.35→×1，1.40/1.45/1.50→×0.90。<br>
     <b>延續</b>：（基本面×0.7 + 技術籌碼×0.3）× 新聞熱度分數；1.00→×1.00，1.05→×1.05，1.10/1.15→×1.10，1.20/1.25→×1.15，1.30/1.35→×1.20，1.40/1.45→×1.25，1.50→×1.30。<br>
-    強勢股最新一期延續率 ≥ 40% 判定為「延續」，< 40% 判定為「盤整」；資料不足時預設採「盤整」加權。以上總分皆為頁面重新計算，<b>不讀取原始 Excel 的總分</b>。
+    總分直接依上方強勢股延續率判定：≥ 40% 為「延續」，< 40% 為「盤整」；資料不足時預設採「盤整」加權。以上總分皆為頁面重新計算，<b>不讀取原始 Excel 的總分</b>。
   </div>
   <div id="stock-loading" class="loading"><span class="spin"></span>載入產業資料...</div>
   <div class="tw" id="tw" style="display:none">
@@ -754,19 +710,51 @@ function renderSignalCards(signals) {
   });
 }
 // ── 強勢股延續率卡（讀 fork 已算值，取日序列最後一列）──
-function parsePersistRows(rows) {
-  let latest = null;
+function parsePersistSeries(rows) {
+  const series = [];
   (rows || []).forEach(row => {
     const date = String((row && row[0]) || '').trim();
     const rawRate = String((row && row[1]) ?? '').trim();
     const state = String((row && row[2]) || '').trim();
+    const sample = parseFloat(String((row && row[3]) ?? '').replace(/[% ,]/g, ''));
+    const remain = parseFloat(String((row && row[4]) ?? '').replace(/[% ,]/g, ''));
     if (!/^\d{4}[\/-]\d{1,2}[\/-]\d{1,2}/.test(date)) return;
     if (isSheetError(rawRate)) return;
     const rate = parseFloat(rawRate.replace(/[% ,]/g, ''));
     if (!isFinite(rate)) return;
-    latest = { date, rate, state };
+    const pct = rate <= 1.5 ? rate * 100 : rate;
+    series.push({ date, rate, pct, state: state || (pct >= 40 ? '延續' : '盤整'),
+                  sample: isFinite(sample) ? sample : null,
+                  remain: isFinite(remain) ? remain : null });
   });
-  return latest;
+  return series;
+}
+function parsePersistRows(rows) {
+  const series = parsePersistSeries(rows);
+  return series.length ? series[series.length - 1] : null;
+}
+let PERSIST_SERIES_PROMISE = null;
+function fetchPersistSeries(force = false) {
+  if (!PERSIST_SERIES_PROMISE || force) {
+    PERSIST_SERIES_PROMISE = fetch(FORK_PERSIST_CSV, { cache: 'no-store' })
+      .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
+      .then(text => parsePersistSeries(Papa.parse(text, { header: false, skipEmptyLines: false }).data))
+      .catch(e => { PERSIST_SERIES_PROMISE = null; throw e; });
+  }
+  return PERSIST_SERIES_PROMISE;
+}
+function persistRowForDate(series, anchor) {
+  if (!series.length) return null;
+  if (!anchor) return series[series.length - 1];
+  const key = anchor.getFullYear() * 10000 + (anchor.getMonth() + 1) * 100 + anchor.getDate();
+  let chosen = null;
+  series.forEach(row => {
+    const m = row.date.match(/(\d{4})[\/-](\d{1,2})[\/-](\d{1,2})/);
+    if (!m) return;
+    const k = (+m[1]) * 10000 + (+m[2]) * 100 + (+m[3]);
+    if (k <= key) chosen = row;
+  });
+  return chosen;
 }
 function renderPersistCard(data) {
   const card = document.getElementById('blk-4');
@@ -791,12 +779,8 @@ function renderPersistCard(data) {
   }
 }
 function loadPersistRate() {
-  fetch(FORK_PERSIST_CSV)
-    .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
-    .then(text => {
-      const rows = Papa.parse(text, { header: false, skipEmptyLines: false }).data;
-      renderPersistCard(parsePersistRows(rows));
-    })
+  fetchPersistSeries()
+    .then(series => renderPersistCard(series.length ? series[series.length - 1] : null))
     .catch(() => renderPersistCard(null));
 }
 function loadSignals() {
@@ -822,7 +806,7 @@ function processStockCSV(text) {
   STOCKS = parseStockCSVRows(text);
 
   // 股票資料讀取完成不代表市場權重已確認；先維持讀取狀態。
-  showScoreLoading('股票資料已讀取，正在計算最新一期強勢股延續與總分加權...');
+  showScoreLoading('股票資料已讀取，正在依上方延續率計算總分加權...');
 
   // 讀更新日期：取所有個股中最新的更新日期。
   const tsEl = document.getElementById('stock-ts');
@@ -886,7 +870,7 @@ async function loadStocks() {
     processStockCSV(text);
     if (!STOCKS.length) throw new Error('股票資料沒有可用的個股紀錄');
 
-    // 股票資料讀取完成後，再以相同基準日計算延續率與總分加權。
+    // 股票資料讀取完成後，直接用上方延續率判定市場狀態並計算總分。
     await loadPersistence(true);
   } catch (e) {
     if (requestId !== STOCK_LOAD_REQUEST_ID) return;
@@ -916,7 +900,7 @@ async function setBaseline(input) {
   // 日期切換當下即隱藏舊總分，並讓舊的股票／延續率請求失效。
   ++STOCK_LOAD_REQUEST_ID;
   ++PERSIST_REQUEST_ID;
-  showScoreLoading('正在切換基準日，重新讀取股票與強勢股歷史資料...');
+  showScoreLoading('正在切換基準日，重新讀取股票資料...');
 
   if (!input.value) {
     // 清空 → 回到即時資料。
@@ -970,7 +954,7 @@ async function setBaseline(input) {
     processStockCSV(result.text);
     if (!STOCKS.length) throw new Error('指定日期沒有可用的股票資料');
 
-    // 依新基準日重新計算最新一期 Top20 延續率及總分加權。
+    // 依基準日取 fork 日序列對應延續率判定市場狀態並計算總分。
     await loadPersistence(true);
   } catch (e) {
     if (requestId !== BASELINE_REQUEST_ID) return;
@@ -1244,366 +1228,27 @@ function fmtDateObj(d) {
   return d.getFullYear() + '/' + (d.getMonth() + 1) + '/' + d.getDate();
 }
 
-function parseDaySnapshot(text) {
-  const parsed = Papa.parse(text, { header: false, skipEmptyLines: true });
-  const rows = parsed.data || [];
-  const prices = new Map();
-  const monthReturns = new Map();
-  if (rows.length < 2) return { prices, monthReturns };
-  const hd = rows[0];
-  const hi = {};
-  hd.forEach((h, i) => { if (h && h.trim()) hi[h.trim()] = i; });
-  const hcol = (row, name) => hi[name] !== undefined ? String(row[hi[name]] || '').trim() : '';
-  rows.slice(1).forEach(row => {
-    const code = hcol(row, '代號');
-    const name = hcol(row, '名稱');
-    const price = n(hcol(row, '當日股價'));
-    if (!code || price <= 0) return;
-    // 同一天同一股票可能因類別/產業重複；全部以股票代號去重，只留一份。
-    if (!prices.has(code)) {
-      prices.set(code, { code, name, price });
-      const monthReturnRaw = hcol(row, '近一個月漲幅');
-      const monthReturn = n(monthReturnRaw);
-      if (monthReturnRaw !== '' && Number.isFinite(monthReturn)) {
-        monthReturns.set(code, monthReturn);
-      }
-    }
-  });
-  return { prices, monthReturns };
-}
-
-function parseDayPriceMap(text) {
-  return parseDaySnapshot(text).prices;
-}
-
-
-function persistenceSignal(rate) {
-  if (!Number.isFinite(rate)) return { text: '—', cls: '' };
-  if (rate >= 40) return { text: '延續', cls: 'persist-mid' };
-  return { text: '盤整', cls: 'persist-weak' };
-}
-
-async function collectTradingSnapshots(anchorDate, count, progress, shouldContinue) {
-  const found = [];
-  const cursor = new Date(anchorDate);
-  for (let extra = 0; extra < 180 && found.length < count; extra++) {
-    if (shouldContinue && !shouldContinue()) return [];
-    const d = new Date(cursor);
-    d.setDate(cursor.getDate() - extra);
-    const dow = d.getDay();
-    if (dow === 0 || dow === 6) continue;
-    if (progress) progress(found.length, count, d, '讀取歷史快照');
-    const got = await fetchSheetForDate(d);
-    if (!got) continue;
-    const snap = parseDaySnapshot(got.text);
-    if (!snap.prices.size) continue;
-    found.push({ date: d, sheetName: got.sheetName, prices: snap.prices, monthReturns: snap.monthReturns });
-    if (progress) progress(found.length, count, d, '歷史快照完成');
-    if (found.length % 3 === 0) await yieldToUI();
-  }
-  found.sort((a, b) => a.date - b.date);
-  return found;
-}
-
-function top20ByReturn(startSnap, priorSnap) {
-  const vals = [];
-  for (const [code, cur] of startSnap.prices.entries()) {
-    const old = priorSnap.prices.get(code);
-    if (!old || old.price <= 0) continue;
-    const ret = (cur.price / old.price - 1) * 100;
-    if (Number.isFinite(ret)) vals.push({ code, ret });
-  }
-  vals.sort((a, b) => b.ret - a.ret || a.code.localeCompare(b.code));
-  const k = Math.max(1, Math.ceil(vals.length * 0.20));
-  return new Set(vals.slice(0, k).map(x => x.code));
-}
-
-async function calcLatestMarketMonthFromStockCSV() {
-  try {
-    const resp = await fetch(STOCK_CSV, { cache: 'no-store' });
-    if (!resp.ok) throw new Error('stock csv http ' + resp.status);
-    const text = await resp.text();
-    const parsed = Papa.parse(text, { header: false, skipEmptyLines: true });
-    const rows = parsed.data || [];
-    if (rows.length < 2) throw new Error('股票資料為空');
-
-    const hd = rows[0];
-    const hi = {};
-    hd.forEach((h, i) => { if (h && h.trim()) hi[h.trim()] = i; });
-    const hcol = (row, name) => hi[name] !== undefined ? String(row[hi[name]] || '').trim() : '';
-    const latestByCode = new Map();
-
-    rows.slice(1).forEach(row => {
-      const code = hcol(row, '代號');
-      const price = n(hcol(row, '當日股價'));
-      const rawReturn = hcol(row, '近一個月漲幅');
-      if (!code || price <= 0 || rawReturn === '') return;
-      const ret = n(rawReturn);
-      if (!Number.isFinite(ret)) return;
-      // 最新日期股票表若同一股票出現多列（不同類別/產業），市場計算只保留一檔。
-      if (!latestByCode.has(code)) latestByCode.set(code, ret);
-    });
-
-    if (!latestByCode.size) throw new Error('找不到近一個月漲幅資料');
-    let sum = 0;
-    latestByCode.forEach(ret => { sum += ret; });
-    const latestDateText = rows.slice(1).map(r => hcol(r, '更新日期')).find(Boolean) || '';
-    const dm = latestDateText.match(/(\d{4})[\/-](\d{1,2})[\/-](\d{1,2})/);
-    const endDate = dm ? new Date(+dm[1], +dm[2]-1, +dm[3]) : new Date();
-
-    return {
-      avgReturn: sum / latestByCode.size,
-      count: latestByCode.size,
-      validCount: latestByCode.size,
-      startDate: null,
-      endDate,
-      source: 'latest-stock-csv-month-return'
-    };
-  } catch (e) {
-    return null;
-  }
-}
-
-function calcSnapshotMarketMonthChange(snapshot) {
-  if (!snapshot || !snapshot.prices) return null;
-  const monthReturns = snapshot.monthReturns instanceof Map ? snapshot.monthReturns : new Map();
-  let sum = 0;
-  let validCount = 0;
-  for (const code of snapshot.prices.keys()) {
-    const ret = monthReturns.get(code);
-    if (!Number.isFinite(ret)) continue;
-    sum += ret;
-    validCount++;
-  }
-  if (!validCount) return null;
-  return {
-    avgReturn: sum / validCount,
-    count: snapshot.prices.size,
-    validCount,
-    startDate: null,
-    endDate: snapshot.date,
-    source: 'snapshot-month-return'
-  };
-}
-
-async function calculatePersistence(anchorDate, progress, shouldContinue) {
-  const snapshotNeed = PERSIST_SNAPSHOT_NEED;
-  const latestArr = await collectTradingSnapshots(anchorDate, snapshotNeed, (done, total, d, stage) => {
-    if (progress) progress({ kind:'snapshot', done, total, date:d, stage });
-  }, shouldContinue);
-  if (shouldContinue && !shouldContinue()) return null;
-  if (latestArr.length < snapshotNeed) {
-    return { rows: [], latestAvailable: latestArr.length ? latestArr[latestArr.length - 1].date : null, snapshotCount: latestArr.length };
-  }
-
-  const rows = [];
-  const startFirst = PERSIST_RETURN_DAYS;
-  const startLast = snapshotNeed - PERSIST_HOLD_DAYS - 1;
-  for (let i = startFirst; i <= startLast; i++) {
-    if (shouldContinue && !shouldContinue()) return null;
-    const startSnap = latestArr[i];
-    const priorSnap = latestArr[i - PERSIST_RETURN_DAYS];
-    const futureSnap = latestArr[i + PERSIST_HOLD_DAYS];
-    const top20Start = top20ByReturn(startSnap, priorSnap);
-    const top20Future = top20ByReturn(futureSnap, startSnap);
-    let remain = 0;
-    top20Start.forEach(code => { if (top20Future.has(code)) remain++; });
-    const rate = top20Start.size ? remain / top20Start.size * 100 : null;
-    // 每一列的市場近月漲跌，以右側「5日後日期」為準，
-    // 使用該日期全部去重股票的「近一個月漲幅」平均，不共用最新日期的數值。
-    const marketMonth = calcSnapshotMarketMonthChange(futureSnap);
-    rows.push({ startDate: startSnap.date, futureDate: futureSnap.date, sample: top20Start.size, remain, rate, marketMonth });
-    if (progress) progress({ kind:'compute', done:i-startFirst+1, total:startLast-startFirst+1, date:startSnap.date, stage:'計算 Top20 延續' });
-    if ((i - startFirst) % 2 === 0) await yieldToUI();
-  }
-  rows.sort((a, b) => a.startDate - b.startDate);
-  const currentMarketMonth = calcSnapshotMarketMonthChange(latestArr[latestArr.length - 1]);
-  return { rows, latestAvailable: latestArr[latestArr.length - 1].date, snapshotCount: latestArr.length, snapshots: latestArr, currentMarketMonth };
-}
-
-function calcMarketOneMonthChange(snapshots, endIndex) {
-  if (!Array.isArray(snapshots)) return null;
-  const end = Number.isInteger(endIndex) ? endIndex : snapshots.length - 1;
-  const latest = snapshots[end];
-  if (!latest) return null;
-
-  // 備援：最新股票 CSV 無法取得時，才從歷史快照的「近一個月漲幅」欄位計算。
-  // 正常情況 calculatePersistence() 會優先使用 calcLatestMarketMonthFromStockCSV()。
-  const monthReturns = latest.monthReturns instanceof Map ? latest.monthReturns : new Map();
-  let sum = 0;
-  let count = 0;
-
-  for (const code of latest.prices.keys()) {
-    const ret = monthReturns.get(code);
-    if (!Number.isFinite(ret)) continue;
-    sum += ret;
-    count++;
-  }
-
-  if (count) {
-    return {
-      avgReturn: sum / count,
-      count: latest.prices.size,
-      validCount: count,
-      startDate: null,
-      endDate: latest.date,
-      source: 'latest-stock-month-return'
-    };
-  }
-
-  // 舊格式若沒有「近一個月漲幅」欄位，才退回用20個交易日價格自行計算。
-  const prior = snapshots[end - 20];
-  if (!prior) return null;
-  for (const [code, cur] of latest.prices.entries()) {
-    const old = prior.prices.get(code);
-    if (!old || old.price <= 0 || cur.price <= 0) continue;
-    const ret = (cur.price / old.price - 1) * 100;
-    if (!Number.isFinite(ret)) continue;
-    sum += ret;
-    count++;
-  }
-  if (!count) return null;
-  return {
-    avgReturn: sum / count,
-    count: latest.prices.size,
-    validCount: count,
-    startDate: prior.date,
-    endDate: latest.date,
-    source: 'price-fallback'
-  };
-}
-
-
-function renderPersistence(result, forceStatus) {
-  const loading = document.getElementById('persist-loading');
-  const wrap = document.getElementById('persist-table-wrap');
-  const tbody = document.getElementById('persist-tbody');
-  const note = document.getElementById('persist-note');
-  if (!tbody) return;
-
-  if (loading) loading.style.display = 'none';
-
-  const baseDateLabel = document.getElementById('persist-base-date');
-  if (baseDateLabel) {
-    const baseText = BASE_DATE ? ('回測基準：' + BASE_LABEL) : '即時基準';
-    const actualDate = result && result.latestAvailable ? fmtDateObj(result.latestAvailable) : '無可用日期';
-    baseDateLabel.textContent = baseText + '｜歷史資料截至：' + actualDate;
-  }
-
-  const rows = result && Array.isArray(result.rows) ? result.rows : [];
-  const latest = rows.length ? rows[rows.length - 1] : null;
-  const hasRate = !!latest && Number.isFinite(latest.rate);
-
-  // 市場近月漲跌僅保留為資訊展示，不再參與總分權重判斷。
-  const marketMonth = result && result.currentMarketMonth ? result.currentMarketMonth : null;
-  MARKET_MONTH_RETURN = marketMonth && Number.isFinite(marketMonth.avgReturn)
-    ? marketMonth.avgReturn
-    : null;
-
-  // 資料不足時明確預設為盤整，仍可正常計算並顯示總分。
-  const signal = hasRate ? persistenceSignal(latest.rate) : { text: '盤整', cls: 'persist-weak' };
-  MARKET_STATUS = signal.text === '延續' ? '延續' : '盤整';
-
-  if (hasRate) {
-    wrap.style.display = 'block';
-    const rateText = latest.rate.toFixed(1) + '%';
-    const marketText = !latest.marketMonth
-      ? '—'
-      : (latest.marketMonth.avgReturn >= 0 ? '+' : '') + latest.marketMonth.avgReturn.toFixed(2) + '%';
-    const marketColor = !latest.marketMonth
-      ? 'var(--text3)'
-      : (latest.marketMonth.avgReturn > 0 ? 'var(--green)' : latest.marketMonth.avgReturn < 0 ? 'var(--red)' : 'var(--text3)');
-
-    tbody.innerHTML = '<tr>' +
-      '<td>' + fmtDateObj(latest.startDate) + '</td>' +
-      '<td>' + fmtDateObj(latest.futureDate) + '</td>' +
-      '<td>' + latest.sample + '</td>' +
-      '<td>' + latest.remain + '</td>' +
-      '<td class="persist-rate">' + rateText + '</td>' +
-      '<td style="font-weight:600;color:' + marketColor + '">' + marketText + '</td>' +
-      '</tr>';
-
-    document.getElementById('persist-latest').textContent = rateText;
-    document.getElementById('persist-latest-note').textContent =
-      fmtDateObj(latest.startDate) + ' → ' + fmtDateObj(latest.futureDate) +
-      '，' + latest.remain + '/' + latest.sample + ' 留存';
-    document.getElementById('persist-updated').textContent =
-      '依最新一期延續率判斷（門檻 40%）';
-    PERSIST_DATA = [latest];
-  } else {
-    wrap.style.display = 'none';
-    tbody.innerHTML = '';
-    document.getElementById('persist-latest').textContent = '—';
-    document.getElementById('persist-latest-note').textContent = '資料不足';
-    document.getElementById('persist-updated').textContent =
-      '最新一期資料不足，總分預設採盤整加權';
-    PERSIST_DATA = [];
-  }
-
-  document.getElementById('persist-signal').textContent = MARKET_STATUS;
-  document.getElementById('persist-market-month').textContent = MARKET_MONTH_RETURN === null
-    ? '—'
-    : (MARKET_MONTH_RETURN >= 0 ? '+' : '') + MARKET_MONTH_RETURN.toFixed(2) + '%';
-  document.getElementById('persist-market-note').textContent = marketMonth === null
-    ? '未取得市場近月資料（不影響總分）'
-    : '最新日 ' + fmtDateObj(marketMonth.endDate) + '，' + marketMonth.count + ' 檔去重股票的「近一個月漲幅」平均；僅供參考';
-
-  const cards = ['persist-latest-card','persist-signal-card','persist-market-card'];
-  cards.forEach(id => {
-    const el = document.getElementById(id);
-    if (el) el.classList.remove('persist-good','persist-mid','persist-weak');
-  });
-  if (hasRate) {
-    document.getElementById('persist-latest-card').classList.add(
-      latest.rate >= 60 ? 'persist-good' : latest.rate >= 40 ? 'persist-mid' : 'persist-weak'
-    );
-  }
-  document.getElementById('persist-signal-card').classList.add(signal.cls || 'persist-weak');
-  if (MARKET_MONTH_RETURN !== null) {
-    document.getElementById('persist-market-card').classList.add(
-      MARKET_MONTH_RETURN > 0 ? 'persist-good' : MARKET_MONTH_RETURN < 0 ? 'persist-weak' : 'persist-mid'
-    );
-  }
-
-  // 不論延續率資料是否足夠，都使用已判定狀態計算；資料不足時 MARKET_STATUS = 盤整。
-  finalizeWeightedScores();
-
-  note.textContent = hasRate
-    ? '算法：先以「日期＋股票代號」去重；以起始日前 5 個有效交易日計算報酬並取前 20%，再與起始日後 5 個有效交易日的 Top20% 做集合交集。每次只顯示最新一期已完成 t+5 驗證的觀測。市場近月漲跌僅供參考，不參與總分加權。' +
-      (forceStatus ? ' 剛剛完成手動更新。' : '')
-    : '目前可讀取的有效交易日快照不足 11 份，無法計算最新一期「5日報酬＋5日後持續Top20%」延續率。依設定，資料不足時市場狀態預設為「盤整」，總分仍以（基本面×0.8＋技術籌碼×0.2）×新聞熱度分數計算。' +
-      (forceStatus ? ' 剛剛完成手動更新。' : '');
-}
-
 async function loadPersistence(force = false) {
   const requestId = ++PERSIST_REQUEST_ID;
-  const loading = document.getElementById('persist-loading');
-  if (!loading) return;
-
   PERSIST_LOADING = true;
-  showScoreLoading('正在確認最新一期強勢股延續與總分加權...');
-  loading.style.display = 'block';
-  loading.innerHTML = '<span class="spin"></span> 正在讀取11個有效交易日歷史資料（空白日期會往前遞補）...';
-
-  // 固定這次請求的基準日，避免計算途中被其他日期的變更影響。
-  const anchor = BASE_DATE ? new Date(BASE_DATE) : new Date();
-  const shouldContinue = () => requestId === PERSIST_REQUEST_ID;
-
+  showScoreLoading('正在依上方延續率確認總分加權...');
   try {
-    const result = await calculatePersistence(anchor, null, shouldContinue);
-    if (!shouldContinue() || !result) return;
-
-    PERSIST_DATA = result.rows;
-    PERSIST_LAST_DATE = result.latestAvailable;
-    renderPersistence(result, force);
+    const series = await fetchPersistSeries(force);
+    if (requestId !== PERSIST_REQUEST_ID) return;
+    renderPersistCard(series.length ? series[series.length - 1] : null);
+    const row = persistRowForDate(series, BASE_DATE ? new Date(BASE_DATE) : null);
+    PERSIST_DATA = row ? [row] : [];
+    PERSIST_LAST_DATE = row ? row.date : null;
+    MARKET_STATUS = row && row.state.includes('延續') ? '延續' : '盤整';
+    finalizeWeightedScores();
   } catch (e) {
-    if (!shouldContinue()) return;
-    const message = '強勢股延續計算失敗：' + (e && e.message ? e.message : '未知錯誤');
-    renderPersistence({ rows: [], latestAvailable: null, currentMarketMonth: null }, force);
-    const note = document.getElementById('persist-note');
-    if (note) note.textContent = message + '。依設定，資料不足時預設採盤整加權，總分仍會正常顯示。';
+    if (requestId !== PERSIST_REQUEST_ID) return;
+    renderPersistCard(null);
+    PERSIST_DATA = [];
+    MARKET_STATUS = '盤整';
+    finalizeWeightedScores();
   } finally {
-    if (shouldContinue()) PERSIST_LOADING = false;
+    if (requestId === PERSIST_REQUEST_ID) PERSIST_LOADING = false;
   }
 }
 
@@ -1737,7 +1382,7 @@ function updateExportProgress(done,total,current,stage,detail){
 }
 function openExportDialog() {
   let dlg=document.getElementById('export-dialog');
-  if(!dlg){dlg=document.createElement('div');dlg.id='export-dialog';dlg.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px';dlg.innerHTML=`<div style="width:min(500px,100%);background:var(--bg);color:var(--text);border-radius:14px;padding:20px;box-shadow:0 10px 40px rgba(0,0,0,.25)"><div style="font-size:17px;font-weight:700;margin-bottom:14px">匯出 Excel</div><div style="font-size:12px;color:var(--text2);margin-bottom:12px">匯出格式：每個交易日一個工作表；完整保留當日股票原始欄位，並附上市場狀態，以及完整 Top20% 強勢股延續摘要與明細。抄底逃頂訊號相關資料不匯出。</div><div style="display:flex;gap:12px;margin-bottom:14px"><label><input type="radio" name="export-mode" value="single" checked onchange="toggleExportRange()"> 單天</label><label><input type="radio" name="export-mode" value="range" onchange="toggleExportRange()"> 日期範圍</label></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><label style="font-size:12px">日期<input id="export-start" type="date" style="display:block;width:100%;box-sizing:border-box;margin-top:5px;padding:7px;border:.5px solid var(--border2);border-radius:7px;background:var(--bg);color:var(--text)"></label><label id="export-end-wrap" style="font-size:12px;display:none">結束日期<input id="export-end" type="date" style="display:block;width:100%;box-sizing:border-box;margin-top:5px;padding:7px;border:.5px solid var(--border2);border-radius:7px;background:var(--bg);color:var(--text)"></label></div><div id="export-progress-wrap" style="margin-top:14px;padding:11px 12px;border:1px solid var(--border2);border-radius:9px;background:rgba(127,127,127,.05);display:none"><div style="display:flex;justify-content:space-between;gap:10px;font-size:11px;color:var(--text2);margin-bottom:7px"><span id="export-progress-text">0% 0 / 0 個交易日</span><span id="export-stage">準備中…</span></div><div style="height:8px;background:var(--border);border-radius:99px;overflow:hidden"><div id="export-progress-bar" style="height:100%;width:0%;background:#1d9e75;transition:width .15s ease"></div></div><div id="export-progress-detail" style="font-size:10px;color:var(--text3);margin-top:7px"></div></div><div id="export-status" style="font-size:11px;color:var(--text2);min-height:18px;margin-top:10px"></div><div style="display:flex;justify-content:flex-end;gap:8px;margin-top:15px"><button id="export-cancel-btn" onclick="closeExportDialog()" style="padding:7px 13px;border:1px solid var(--border2);border-radius:7px;background:var(--bg);color:var(--text);cursor:pointer">取消</button><button id="export-start-btn" onclick="runExportExcel()" style="padding:7px 13px;border:0;border-radius:7px;background:#1d9e75;color:white;cursor:pointer">開始匯出</button></div></div>`;document.body.appendChild(dlg);const ds=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');const def=BASE_DATE||new Date();document.getElementById('export-start').value=ds(def);document.getElementById('export-end').value=ds(new Date());}
+  if(!dlg){dlg=document.createElement('div');dlg.id='export-dialog';dlg.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px';dlg.innerHTML=`<div style="width:min(500px,100%);background:var(--bg);color:var(--text);border-radius:14px;padding:20px;box-shadow:0 10px 40px rgba(0,0,0,.25)"><div style="font-size:17px;font-weight:700;margin-bottom:14px">匯出 Excel</div><div style="font-size:12px;color:var(--text2);margin-bottom:12px">匯出格式：每個交易日一個工作表；完整保留當日股票原始欄位，並附上市場狀態與延續率。抄底逃頂訊號相關資料不匯出。</div><div style="display:flex;gap:12px;margin-bottom:14px"><label><input type="radio" name="export-mode" value="single" checked onchange="toggleExportRange()"> 單天</label><label><input type="radio" name="export-mode" value="range" onchange="toggleExportRange()"> 日期範圍</label></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><label style="font-size:12px">日期<input id="export-start" type="date" style="display:block;width:100%;box-sizing:border-box;margin-top:5px;padding:7px;border:.5px solid var(--border2);border-radius:7px;background:var(--bg);color:var(--text)"></label><label id="export-end-wrap" style="font-size:12px;display:none">結束日期<input id="export-end" type="date" style="display:block;width:100%;box-sizing:border-box;margin-top:5px;padding:7px;border:.5px solid var(--border2);border-radius:7px;background:var(--bg);color:var(--text)"></label></div><div id="export-progress-wrap" style="margin-top:14px;padding:11px 12px;border:1px solid var(--border2);border-radius:9px;background:rgba(127,127,127,.05);display:none"><div style="display:flex;justify-content:space-between;gap:10px;font-size:11px;color:var(--text2);margin-bottom:7px"><span id="export-progress-text">0% 0 / 0 個交易日</span><span id="export-stage">準備中…</span></div><div style="height:8px;background:var(--border);border-radius:99px;overflow:hidden"><div id="export-progress-bar" style="height:100%;width:0%;background:#1d9e75;transition:width .15s ease"></div></div><div id="export-progress-detail" style="font-size:10px;color:var(--text3);margin-top:7px"></div></div><div id="export-status" style="font-size:11px;color:var(--text2);min-height:18px;margin-top:10px"></div><div style="display:flex;justify-content:flex-end;gap:8px;margin-top:15px"><button id="export-cancel-btn" onclick="closeExportDialog()" style="padding:7px 13px;border:1px solid var(--border2);border-radius:7px;background:var(--bg);color:var(--text);cursor:pointer">取消</button><button id="export-start-btn" onclick="runExportExcel()" style="padding:7px 13px;border:0;border-radius:7px;background:#1d9e75;color:white;cursor:pointer">開始匯出</button></div></div>`;document.body.appendChild(dlg);const ds=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');const def=BASE_DATE||new Date();document.getElementById('export-start').value=ds(def);document.getElementById('export-end').value=ds(new Date());}
   dlg.style.display='flex';
 }
 function toggleExportRange(){const r=document.querySelector('input[name="export-mode"]:checked')?.value==='range';document.getElementById('export-end-wrap').style.display=r?'block':'none';}
@@ -2129,18 +1774,18 @@ function buildDailyExportSheet({label,status,marketReturn,stockText,persistence}
 
   // 依照頁面上的 Top20 延續區塊完整匯出：先匯出摘要卡，再匯出全部觀測期明細。
   aoa.push([]);
-  aoa.push(['最新一期 Top20% 強勢股延續']);
+  aoa.push(['強勢股延續率（讀 fork 日序列）']);
 
   const persistRows = Array.isArray(persistence?.rows) ? persistence.rows : [];
   const latestPersist = persistRows.length ? persistRows[persistRows.length - 1] : null;
-  const hasPersistRate = !!latestPersist && Number.isFinite(latestPersist.rate);
-  const persistState = hasPersistRate && latestPersist.rate >= 40 ? '延續' : '盤整';
+  const hasPersistRate = !!latestPersist && Number.isFinite(latestPersist.pct);
+  const persistState = hasPersistRate && latestPersist.state.includes('延續') ? '延續' : '盤整';
 
   // 匯出與頁面採用相同的最新一期判斷；資料不足時預設盤整。
   aoa.push(['市場狀況', persistState]);
   aoa.push(['市場近一個月漲跌（僅供參考）', Number.isFinite(marketReturn) ? marketReturn.toFixed(2) + '%' : '']);
-  aoa.push(['最新一期延續率', hasPersistRate ? latestPersist.rate.toFixed(1) + '%' : '資料不足']);
-  aoa.push(['最新一期觀測', latestPersist ? (fmtDateObj(latestPersist.startDate) + ' → ' + fmtDateObj(latestPersist.futureDate)) : '']);
+  aoa.push(['最新一期延續率', hasPersistRate ? latestPersist.pct.toFixed(2) + '%' : '資料不足']);
+  aoa.push(['延續率日期', latestPersist ? latestPersist.date : '']);
   aoa.push(['最新一期留存', latestPersist ? ((latestPersist.remain ?? '') + '/' + (latestPersist.sample ?? '') + ' 留存') : '']);
   aoa.push(['強勢股狀態', persistState]);
   aoa.push([]);
@@ -2150,8 +1795,8 @@ function buildDailyExportSheet({label,status,marketReturn,stockText,persistence}
   persistRows.forEach(x=>{
     aoa.push([
       label,status||'',Number.isFinite(marketReturn)?marketReturn.toFixed(2)+'%':'',
-      fmtDateObj(x.startDate),fmtDateObj(x.futureDate),x.sample??'',x.remain??'',x.rate==null?'':x.rate.toFixed(1)+'%',
-      x.marketMonth?.avgReturn==null?'':x.marketMonth.avgReturn.toFixed(2)+'%'
+      x.date,'',x.sample??'',x.remain??'',x.pct==null?'':x.pct.toFixed(2)+'%',
+      ''
     ]);
   });
 
@@ -2229,27 +1874,16 @@ async function runExportExcel(){
         continue;
       }
 
-      const pr=await calculatePersistence(d, info=>{
-        if(info.kind==='snapshot'){
-          updateExportProgress(idx,dates.length,label,'建立歷史快照','歷史快照 '+info.done+'/'+info.total);
-        }else{
-          updateExportProgress(idx,dates.length,label,'計算 Top20 延續','Top20 '+info.done+'/'+info.total);
-        }
-      });
-      const latestPersist = pr && Array.isArray(pr.rows) && pr.rows.length
-        ? pr.rows[pr.rows.length - 1]
-        : null;
-      const latestRate = latestPersist && Number.isFinite(latestPersist.rate)
-        ? latestPersist.rate
-        : null;
-      const signal = persistenceSignal(latestRate);
-      const effectiveStatus = signal.text === '延續' ? '延續' : '盤整';
-      const mret = pr?.currentMarketMonth?.avgReturn ?? null;
+      const series = await fetchPersistSeries().catch(() => []);
+      const latestPersist = persistRowForDate(series, d);
+      const effectiveStatus = latestPersist && latestPersist.state.includes('延續') ? '延續' : '盤整';
+      const mret = null;
+      const pr = { rows: latestPersist ? [latestPersist] : [] };
       const ws = buildDailyExportSheet({label,status:effectiveStatus,marketReturn:mret,stockText:got.text,persistence:pr});
       const sheetName=safeSheetName(d);
       XLSX.utils.book_append_sheet(wb,ws,sheetName);
       ok++;
-      updateExportProgress(idx+1,dates.length,label,'完成','已建立 '+sheetName+'，完整股票欄位＋最新一期Top20延續摘要與明細（不含抄底逃頂訊號資料）');
+      updateExportProgress(idx+1,dates.length,label,'完成','已建立 '+sheetName+'，完整股票欄位＋延續率（不含抄底逃頂訊號資料）');
       await yieldToUI();
     }
 
@@ -2258,7 +1892,7 @@ async function runExportExcel(){
     await yieldToUI();
     const stamp=mode==='single'?sv.replace(/-/g,''):sv.replace(/-/g,'')+'-'+ev.replace(/-/g,'');
     XLSX.writeFile(wb,'產業研究_'+stamp+'_每日分頁完整版.xlsx');
-    statusEl.textContent='完成：共 '+ok+' 個交易日、'+ok+' 個每日分頁；每頁含完整股票欄位及最新一期 Top20 延續摘要與明細（不含抄底逃頂訊號資料）';
+    statusEl.textContent='完成：共 '+ok+' 個交易日、'+ok+' 個每日分頁；每頁含完整股票欄位及延續率（不含抄底逃頂訊號資料）';
     updateExportProgress(dates.length,dates.length,'','完成','共 '+ok+' 個交易日、'+ok+' 個每日工作表');
     setTimeout(()=>{if(!EXPORT_RUNNING){const d=document.getElementById('export-dialog');if(d)d.style.display='none';}},2200);
   }catch(e){
