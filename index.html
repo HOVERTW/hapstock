@@ -255,6 +255,27 @@ th.hist-col{background:rgba(232,150,10,.06);border-left:.5px dashed var(--border
    min-width:auto;
  }
 }
+
+/* 0050 price and union-switch chart */
+.a0050-chart{margin-top:10px;min-width:0;padding:12px;background:var(--bg2);border:.5px solid var(--border);border-radius:var(--rl)}
+.a0050-chart-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.a0050-chart-title{font-size:13px;font-weight:600}
+.a0050-chart-legend,.a0050-chart-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.a0050-chart-legend{font-size:11px;color:var(--text2);margin-bottom:8px}
+.a0050-chart-legend span{display:inline-flex;align-items:center;gap:4px}
+.a0050-chart-swatch{display:inline-block;width:9px;height:9px;border-radius:2px;flex-shrink:0}
+.a0050-chart-controls button{font-size:11px;padding:4px 9px}
+.a0050-chart-controls button[aria-pressed="true"]{color:var(--blue);border-color:var(--blue);font-weight:600}
+.a0050-chart-scroll{overflow-x:auto;max-width:100%;border:.5px solid var(--border);border-radius:var(--r);background:var(--bg);-webkit-overflow-scrolling:touch}
+.a0050-chart-stage{min-width:760px;width:100%;height:410px;position:relative}
+.a0050-chart-stage canvas{display:block;width:100%;height:100%;outline-offset:-3px;touch-action:pan-x pan-y}
+.a0050-chart-stage canvas:focus-visible{outline:2px solid var(--blue)}
+.a0050-chart-readout{min-height:1.5em;font-size:11.5px;font-variant-numeric:tabular-nums;font-weight:500;line-height:1.6;margin:7px 0 2px;overflow-wrap:anywhere}
+.a0050-chart-note{font-size:10.5px;color:var(--text2);line-height:1.55}
+.a0050-chart-status{font-size:11px;color:var(--text2);line-height:1.6;padding:8px 0}
+.a0050-chart [hidden]{display:none!important}
+@media(max-width:600px){.a0050-chart{padding:9px;min-width:0}.a0050-chart-stage{height:350px}.a0050-chart-title{font-size:12px}}
+
 </style>
 </head>
 <body>
@@ -382,6 +403,31 @@ th.hist-col{background:rgba(232,150,10,.06);border-left:.5px dashed var(--border
       </div>
     </div>
   </div>
+  <div class="a0050-chart" id="a0050-chart" aria-label="0050 K線與純聯集買賣訊號">
+    <div class="a0050-chart-head">
+      <div class="a0050-chart-title">0050 日K線｜最近 10 次聯集買賣訊號</div>
+      <div class="a0050-chart-controls" id="a0050-chart-controls" hidden>
+        <button type="button" data-a0050-range="all" aria-pressed="true">完整訊號區間</button>
+        <button type="button" data-a0050-range="60" aria-pressed="false">最近 60 個交易日</button>
+      </div>
+    </div>
+    <div class="a0050-chart-legend">
+      <span><i class="a0050-chart-swatch" style="background:#e05252"></i>上漲K線</span>
+      <span><i class="a0050-chart-swatch" style="background:#159c78"></i>下跌K線</span>
+      <span class="alert0050-status-ok">▲ 買進</span>
+      <span class="alert0050-status-danger">▼ 賣出</span>
+      <span><i class="a0050-chart-swatch" style="background:rgba(128,128,128,.22);border:1px solid var(--border2)"></i>策略空手區間</span>
+    </div>
+    <p id="a0050-chart-status" class="a0050-chart-status" role="status">等待已核對行情與訊號…</p>
+    <div id="a0050-chart-scroll" class="a0050-chart-scroll" hidden>
+      <div class="a0050-chart-stage" id="a0050-chart-stage">
+        <canvas id="a0050-chart-canvas" tabindex="0" aria-label="0050 還原日K線，最近十次純聯集買賣標記。使用左右方向鍵查看交易日。"></canvas>
+      </div>
+    </div>
+    <p id="a0050-chart-readout" class="a0050-chart-readout"></p>
+    <p class="a0050-chart-note">以預警表同一日的還原開、高、低、收繪製；標記為聯集部位切換當日收盤價，非子策略或實際成交。滑鼠移動／點按查看日期、OHLC 與訊號；手機可左右滑動圖表。</p>
+  </div>
+
 </div>
 
 <div class="stocks">
@@ -2020,8 +2066,240 @@ function alert0050Stats(series) {
   return { equity, dd, holdDD, changes };
 }
 
+
+/* Candles are read from the same warning workbook; union switches come strictly
+   from alert0050Stats(series), not the final-position/override column. */
+const ALERT0050_OHLC_CSV = ALERT0050_SHEET + '&gid=1676958486&range=F1:J';
+let a0050Chart = null;
+const a0050ChartEl = id => document.getElementById('a0050-chart-' + id);
+
+function parseAlert0050OHLC(csv, requiredDates) {
+  const [header, ...rows] = parseAlert0050CSV(csv);
+  const fields = ['日期', '開盤價', '最高價', '最低價', '收盤價'];
+  const cols = fields.map(field => header?.findIndex(x => String(x).trim() === field) ?? -1);
+  if (cols.some(i => i < 0)) throw new Error('無完整 OHLC 欄位');
+  const out = new Map();
+  for (const row of rows) {
+    if (!String(row[cols[0]] ?? '').trim()) continue;
+    const dt = alert0050Date(row[cols[0]]);
+    if (!requiredDates.has(dt)) continue; // 不使用早於圖表區間的行情
+    if (out.has(dt)) throw new Error('K線日期重複：' + dt);
+    const [open, high, low, close] = cols.slice(1).map(i => Number(String(row[i] ?? '').replace(/,/g, '').trim()));
+    if (![open, high, low, close].every(p => Number.isFinite(p) && p > 0) ||
+        high < Math.max(open, close, low) || low > Math.min(open, close, high)) {
+      throw new Error('K線價格缺漏或異常：' + dt);
+    }
+    out.set(dt, {dt, open, high, low, close});
+  }
+  return out;
+}
+
+function alert0050ChartStart(series, changes) {
+  const markers = changes.slice(-10);
+  const firstSignal = markers.length ? series.findIndex(x => x.dt === markers[0].dt) : series.length - 100;
+  return Math.max(0, Math.min(firstSignal - 20, series.length - 60));
+}
+
+function buildAlert0050Chart(series, changes, prices) {
+  const markers = changes.slice(-10);
+  const start = alert0050ChartStart(series, changes);
+  const markerByDate = new Map(markers.map((row, i) => [row.dt, {buy: !!row.union, index: i + 1}]));
+  const rows = series.slice(start).map(row => {
+    const price = prices.get(row.dt);
+    if (!price || Math.abs(price.close - row.close) > 0.0051) throw new Error('OHLC 與聯集收盤資料不一致：' + row.dt);
+    return {...price, union: row.union, marker: markerByDate.get(row.dt) || null};
+  });
+  if (rows.length < 2) throw new Error('無可繪製行情');
+  return rows;
+}
+
+function resetAlert0050Chart(message) {
+  a0050Chart = null;
+  a0050ChartEl('controls').hidden = true;
+  a0050ChartEl('scroll').hidden = true;
+  a0050ChartEl('status').hidden = false;
+  a0050ChartEl('status').textContent = message;
+  a0050ChartEl('readout').textContent = '';
+}
+
+async function loadAlert0050Chart(series, changes, request, csv) {
+  resetAlert0050Chart('載入還原日K線…');
+  try {
+    const prices = parseAlert0050OHLC(await csv(ALERT0050_OHLC_CSV), new Set(series.slice(alert0050ChartStart(series, changes)).map(row => row.dt)));
+    if (request !== alert0050Request) return;
+    const rows = buildAlert0050Chart(series, changes, prices);
+    a0050Chart = {rows, mode:'all', selected:null, layout:null};
+    a0050ChartEl('controls').hidden = false;
+    a0050ChartEl('scroll').hidden = false;
+    a0050ChartEl('status').hidden = true;
+    setAlert0050ChartRange('all');
+  } catch (error) {
+    if (request !== alert0050Request) return;
+    resetAlert0050Chart('K線暫無可核對資料：' + error.message + '。既有聯集操作訊號不受影響。');
+    console.warn('0050 K線:', error.message);
+  }
+}
+
+function setAlert0050ChartRange(mode) {
+  if (!a0050Chart) return;
+  a0050Chart.mode = mode === '60' ? '60' : 'all';
+  a0050Chart.selected = null;
+  a0050ChartEl('controls').querySelectorAll('button').forEach(button =>
+    button.setAttribute('aria-pressed', String(button.dataset.a0050Range === a0050Chart.mode)));
+  drawAlert0050Chart();
+  a0050ChartEl('scroll').scrollLeft = a0050Chart.mode === '60' ? a0050ChartEl('scroll').scrollWidth : 0;
+}
+
+function alert0050ChartReadout(row, rows) {
+  const f = p => p.toFixed(2);
+  const signal = row.marker ? '｜' + (row.marker.buy ? '▲ 買進' : '▼ 賣出') + ' @ ' + f(row.close) : '';
+  const count = rows.filter(r => r.marker).length;
+  a0050ChartEl('readout').textContent = row.dt + ' ｜ 開 ' + f(row.open) + '　高 ' + f(row.high) + '　低 ' + f(row.low) +
+    '　收 ' + f(row.close) + ' ｜ ' + (row.union ? '持有' : '空手') + signal +
+    '　（圖示 ' + count + ' 次切換，' + rows[0].dt + '～' + rows[rows.length - 1].dt + '）';
+}
+
+function drawAlert0050Chart() {
+  const state = a0050Chart;
+  if (!state) return;
+  const canvas = a0050ChartEl('canvas');
+  const width = canvas.clientWidth, height = canvas.clientHeight;
+  if (!width || !height) return;
+  const rows = state.mode === '60' ? state.rows.slice(-60) : state.rows;
+  const dpr = Math.min(window.devicePixelRatio || 1, 3);
+  canvas.width = Math.round(width * dpr); canvas.height = Math.round(height * dpr);
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+  ctx.scale(dpr, dpr);
+  const style = getComputedStyle(canvas);
+  const color = (name, fallback) => style.getPropertyValue(name).trim() || fallback;
+  const ink = color('--text','#222'), muted = color('--text2','#666'), grid = color('--border','rgba(128,128,128,.2)');
+  const buyColor = color('--green','#15805e'), sellColor = color('--red','#c14330');
+  const bg = color('--bg','#fff'), axis = color('--border2','#aaa');
+  const left = 12, right = width - 62, top = 32, bottom = height - 65;
+  const step = (right-left)/rows.length;
+  const x = i => left + (i+0.5)*step;
+  const min = Math.min(...rows.map(r=>r.low)), max = Math.max(...rows.map(r=>r.high));
+  const pad = Math.max((max-min)*.075, .5);
+  const lo = min-pad, hi = max+pad;
+  const y = p => bottom-(p-lo)/(hi-lo)*(bottom-top);
+  const bodyWidth = Math.max(1, Math.min(10, step*.77));
+  ctx.clearRect(0,0,width,height);
+  ctx.fillStyle=bg; ctx.fillRect(0,0,width,height);
+  ctx.font = '11px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif';
+  // Cash exposure is shaded from a switch's close until the next switch.
+  ctx.fillStyle='rgba(128,128,128,.13)';
+  for (let i=0;i<rows.length;) {
+    if (rows[i].union) {i++;continue;}
+    const from=i; while (i<rows.length && !rows[i].union) i++;
+    const startX=x(from), endX=i<rows.length?x(i):right;
+    ctx.fillRect(startX,top,endX-startX,bottom-top);
+  }
+  ctx.textAlign='left';ctx.textBaseline='middle';
+  for(let j=0;j<=5;j++){
+    const p=lo+(hi-lo)*j/5, yy=y(p);
+    ctx.strokeStyle=grid;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(left,yy);ctx.lineTo(right,yy);ctx.stroke();
+    ctx.fillStyle=muted;ctx.fillText(p.toFixed(2),right+7,yy);
+  }
+  const ticks=Math.max(3,Math.min(10,Math.floor((right-left)/90)));
+  ctx.textAlign='center';ctx.textBaseline='top';
+  for(let j=0;j<=ticks;j++){
+    const i=Math.round((rows.length-1)*j/ticks), xx=x(i);
+    if(j>0&&i===Math.round((rows.length-1)*(j-1)/ticks))continue;
+    ctx.strokeStyle=grid;ctx.beginPath();ctx.moveTo(xx,top);ctx.lineTo(xx,bottom);ctx.stroke();
+    ctx.fillStyle=muted;
+    const label=rows[i].dt.slice(2);
+    ctx.fillText(label,Math.max(left+25,Math.min(right-25,xx)),height-25);
+  }
+  // True OHLC candlesticks (Taiwan convention: red rising, green falling).
+  for(let i=0;i<rows.length;i++){
+    const r=rows[i], xx=x(i), c=r.close>=r.open?'#e05252':'#159c78';
+    ctx.strokeStyle=c;ctx.fillStyle=c;ctx.lineWidth=Math.min(1.2,Math.max(.7,step));
+    ctx.beginPath();ctx.moveTo(xx,y(r.high));ctx.lineTo(xx,y(r.low));ctx.stroke();
+    const a=y(Math.max(r.open,r.close)), b=y(Math.min(r.open,r.close));
+    ctx.fillRect(xx-bodyWidth/2,a,bodyWidth,Math.max(1,b-a));
+  }
+  ctx.strokeStyle=axis;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(left,bottom);ctx.lineTo(right,bottom);ctx.lineTo(right,top);ctx.stroke();
+  // Place the date labels in two independent strips so clustered switches stay legible.
+  // Every leader ends at the exact signal-date close, with no displaced price anchor.
+  const marks=rows.flatMap((r,i)=>r.marker?[{row:r,i,x:x(i),y:y(r.close)}]:[]);
+  const labelW=76, labelH=21, gap=5;
+  for(const buy of [true,false]){
+    const batch=marks.filter(m=>m.row.marker.buy===buy);
+    if(!batch.length)continue;
+    for(let i=0;i<batch.length;i++){
+      const m=batch[i];
+      m.labelX=Math.max(left,Math.min(right-labelW,m.x-labelW/2));
+      if(i)m.labelX=Math.max(m.labelX,batch[i-1].labelX+labelW+gap);
+    }
+    if(batch[batch.length-1].labelX+labelW>right){
+      batch[batch.length-1].labelX=right-labelW;
+      for(let i=batch.length-2;i>=0;i--)batch[i].labelX=Math.min(batch[i].labelX,batch[i+1].labelX-labelW-gap);
+    }
+    const labelY=buy?5:bottom+8, c=buy?buyColor:sellColor;
+    for(const m of batch){
+      const cx=m.labelX+labelW/2, cy=buy?labelY+labelH:labelY;
+      ctx.save();ctx.strokeStyle=c;ctx.globalAlpha=.55;ctx.lineWidth=1;ctx.setLineDash([3,3]);
+      ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(m.x,buy?top:bottom);ctx.lineTo(m.x,m.y);ctx.stroke();ctx.restore();
+      ctx.fillStyle=bg;ctx.beginPath();ctx.arc(m.x,m.y,4.4,0,Math.PI*2);ctx.fill();
+      ctx.strokeStyle=c;ctx.lineWidth=1.7;ctx.stroke();
+      ctx.fillStyle=c;ctx.beginPath();
+      const tip=buy?m.y-5:m.y+5, base=buy?m.y+1:m.y-1;
+      ctx.moveTo(m.x,tip);ctx.lineTo(m.x-4,base);ctx.lineTo(m.x+4,base);ctx.closePath();ctx.fill();
+      ctx.fillStyle=bg;ctx.strokeStyle=c;ctx.lineWidth=1;
+      ctx.beginPath();ctx.roundRect(m.labelX,labelY,labelW,labelH,5);ctx.fill();ctx.stroke();
+      ctx.fillStyle=c;ctx.font='600 11px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+      ctx.fillText((buy?'買':'賣')+' '+m.row.dt.slice(5),cx,labelY+labelH/2);
+      m.labelY=labelY;m.labelW=labelW;m.labelH=labelH;
+    }
+  }
+  state.layout={rows,left,right,step,marks};
+  let selected=state.selected;
+  if(selected!==null&&selected>=0&&selected<rows.length){
+    const xx=x(selected), yy=y(rows[selected].close);
+    ctx.strokeStyle=ink;ctx.lineWidth=1;ctx.setLineDash([4,4]);ctx.globalAlpha=.5;
+    ctx.beginPath();ctx.moveTo(xx,top);ctx.lineTo(xx,bottom);ctx.moveTo(left,yy);ctx.lineTo(right,yy);ctx.stroke();
+    ctx.setLineDash([]);ctx.globalAlpha=1;
+  }else selected=rows.length-1;
+  alert0050ChartReadout(rows[selected],rows);
+}
+
+function alert0050ChartPointer(event) {
+  if (!a0050Chart?.layout) return;
+  const canvas=a0050ChartEl('canvas'), rect=canvas.getBoundingClientRect();
+  const px=event.clientX-rect.left, py=event.clientY-rect.top;
+  const {rows,left,step,marks}=a0050Chart.layout;
+  const mark=marks.find(m=>px>=m.labelX&&px<=m.labelX+m.labelW&&py>=m.labelY&&py<=m.labelY+m.labelH);
+  const index=mark?mark.i:Math.max(0,Math.min(rows.length-1,Math.floor((px-left)/step)));
+  if(a0050Chart.selected!==index){a0050Chart.selected=index;drawAlert0050Chart();}
+}
+
+(function initAlert0050Chart(){
+  const canvas=a0050ChartEl('canvas');
+  a0050ChartEl('controls').addEventListener('click',e=>{
+    const button=e.target.closest('button[data-a0050-range]');
+    if(button)setAlert0050ChartRange(button.dataset.a0050Range);
+  });
+  canvas.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'||e.pointerType==='pen')alert0050ChartPointer(e);});
+  canvas.addEventListener('click',alert0050ChartPointer);
+  canvas.addEventListener('keydown',e=>{
+    if(!a0050Chart?.layout||!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;
+    e.preventDefault();
+    const {rows,left,step}=a0050Chart.layout;
+    const last=rows.length-1, now=a0050Chart.selected??last;
+    a0050Chart.selected=e.key==='Home'?0:e.key==='End'?last:Math.max(0,Math.min(last,now+(e.key==='ArrowRight'?1:-1)));
+    drawAlert0050Chart();
+    const scroller=a0050ChartEl('scroll'), px=left+(a0050Chart.selected+.5)*step;
+    if(px<scroller.scrollLeft||px>scroller.scrollLeft+scroller.clientWidth)scroller.scrollLeft=px-scroller.clientWidth/2;
+  });
+  if(typeof ResizeObserver==='function')new ResizeObserver(()=>{if(a0050Chart)drawAlert0050Chart();}).observe(a0050ChartEl('stage'));
+  else window.addEventListener('resize',drawAlert0050Chart);
+  window.matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',drawAlert0050Chart);
+})();
+
 async function loadAlert0050() {
   const request = ++alert0050Request;
+  resetAlert0050Chart('等待已核對行情與訊號…');
   const el = id => document.getElementById('a0050-' + id);
   const text = (id, value) => { el(id).textContent = value; };
   const csv = async url => {
@@ -2063,8 +2341,10 @@ async function loadAlert0050() {
       '<tr><td>總報酬</td><td>' + pct(equity - 1) + '</td><td>' + pct(last.close / first.close - 1) + '</td></tr>' +
       '<tr><td>最大回撤</td><td>' + pct(dd) + '</td><td>' + pct(holdDD) + '</td></tr></tbody></table>' +
       '<div class="alert0050-perf-note">' + first.dt + ' 至 ' + last.dt + '，共 ' + series.length + ' 個交易日</div>';
+    loadAlert0050Chart(series, changes, request, csv);
   } catch (error) {
     if (request !== alert0050Request) return;
+    resetAlert0050Chart('聯集行情尚未核對，暫不顯示K線及買賣標記。');
     text('status', '暫時無法核對最新行情與部位，請稍後重新整理。');
     text('latest-px', '—');
     text('action', '不顯示操作');
