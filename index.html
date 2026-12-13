@@ -50,7 +50,7 @@ button:hover{background:var(--bg2)}
 #blk-4 .regime-metric{min-width:0}
 #blk-4 .regime-metric-row{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:5px 10px;margin-bottom:9px}
 #blk-4 .regime-date{font-size:11px;color:var(--text2);white-space:nowrap}
-#blk-4 .regime-rate{font-size:28px;line-height:1.15;font-weight:800;color:var(--regime-ink);font-variant-numeric:tabular-nums}
+#blk-4 .regime-rate{font-size:24px;line-height:1.15;font-weight:800;color:var(--regime-ink);font-variant-numeric:tabular-nums;white-space:nowrap}
 #blk-4 .regime-track{height:12px;position:relative;background:var(--bg);border:1px solid var(--regime-border);border-radius:8px;margin-bottom:5px;overflow:hidden}
 #blk-4 .regime-fill{height:100%;width:0;background:var(--regime-ink);border-radius:6px;max-width:100%}
 #blk-4 .regime-cutoff{position:absolute;left:40%;top:0;bottom:0;width:3px;transform:translateX(-50%);background:var(--text);box-shadow:0 0 0 1px var(--bg)}
@@ -267,7 +267,10 @@ th.hist-col{background:rgba(232,150,10,.06);border-left:.5px dashed var(--border
 .alert0050-status-warn{color:var(--gold);font-weight:600}
 .alert0050-status-danger{color:var(--red);font-weight:600}
 .alert0050-status-neutral{color:var(--text3)}
-.alert0050-reason{font-size:10.5px;color:var(--text2);white-space:normal;min-width:150px}
+.alert0050-reason{font-size:10.5px;color:var(--text2);white-space:normal;min-width:150px;line-height:1.65}
+.alert0050-near{display:inline-block;padding:0 6px;border-radius:8px;background:rgba(216,90,48,.16);color:var(--red);border:.5px solid rgba(216,90,48,.45);font-weight:700}
+.alert0050-hit{font-weight:700;color:var(--red)}
+#blk-4 .regime-near{color:var(--red);font-weight:800}
 @media(max-width:960px){.alert0050-grid{grid-template-columns:1fr}}
 /* 0050 區塊手機版：維持橫向表格並支援順暢左右滑動 */
 @media(max-width:600px){
@@ -883,7 +886,7 @@ function renderPersistCard(data) {
   const isTrend = valid && String(data.state || '').includes('延續');
   const isRange = valid && String(data.state || '').includes('盤整');
   const consistent = valid && (isTrend !== isRange) && isTrend === (pct >= 40);
-  valEl.textContent = valid ? pct.toFixed(2) + '%' : '—';
+  valEl.textContent = valid ? pct.toFixed(2) + '% ' + (pct >= 40 ? '≥' : '<') + ' 40%' : '—';
   dateEl.textContent = valid ? data.date : '';
   fillEl.style.width = valid ? pct + '%' : '0%';
   if (!consistent) {
@@ -896,7 +899,12 @@ function renderPersistCard(data) {
   card.className = 'sig regime-card ' + (isTrend ? 'is-trend' : 'is-range');
   stateEl.textContent = isTrend ? '延續' : '盤整';
   actionEl.textContent = isTrend ? '挑選個股' : '買大盤';
-  hintEl.textContent = '基本面 : 技術籌碼 = ' + (isTrend ? '70 : 30' : '80 : 20');
+  const gap = Math.abs(pct - 40);
+  const near = gap <= 5;
+  hintEl.innerHTML = pct.toFixed(2) + '% ' + (isTrend ? '≥' : '<') + ' 40% 門檻（' +
+    (isTrend ? '高出 ' : '還差 ') + gap.toFixed(2) + ' 個百分點' +
+    (near ? '，<span class="regime-near">接近門檻，注意切換</span>' : '，離門檻還遠') +
+    '）｜基本面 : 技術籌碼 = ' + (isTrend ? '70 : 30' : '80 : 20');
 }
 function loadPersistRate() {
   fetchPersistSeries()
@@ -2091,7 +2099,7 @@ function alert0050Date(value) {
 
 function parseAlert0050Series(csv) {
   const [header, ...rows] = parseAlert0050CSV(csv);
-  const keys = ['交易日','還原收','月年乖離','60日高點回落','急跌連續日','站上60日數','待確認均線','階梯部位','趨勢部位','聯集部位'];
+  const keys = ['交易日','還原收','月年乖離','60日高點回落','急跌連續日','站上60日數','待確認均線','階梯部位','趨勢部位','聯集部位','SMA20','SMA60','SMA120','SMA140','SMA240','SMA600','SMA1200','高乖離破20日數','破140日數','破240日數','破600日數','破1200日數'];
   if (!header) throw new Error('資料表空白');
   const cols = keys.map(key => header.indexOf(key));
   if (cols.some(i => i < 0)) throw new Error('找不到預警表欄位');
@@ -2099,7 +2107,9 @@ function parseAlert0050Series(csv) {
   let lastDate = '';
   let lastValid = false;
   for (const row of rows) {
-    const [date, price, bias, draw, down, above, pending, ladder, trend, union] = cols.map(i => String(row[i] ?? '').trim());
+    const [date, price, bias, draw, down, above, pending, ladder, trend, union,
+           sma20, sma60, sma120, sma140, sma240, sma600, sma1200,
+           brk20, brk140, brk240, brk600, brk1200] = cols.map(i => String(row[i] ?? '').trim());
     if (!date) continue;
     const dt = alert0050Date(date), close = Number(price.replace(/,/g, ''));
     if (!dt || dt <= lastDate || !Number.isFinite(close) || close <= 0) throw new Error('行情日期或價格異常');
@@ -2111,10 +2121,17 @@ function parseAlert0050Series(csv) {
     }
     if (Number(union) !== Math.max(Number(ladder), Number(trend))) throw new Error('聯集部位與兩子策略不一致');
     if (![bias, draw].every(s => /^-?\d+(?:\.\d+)?%$/.test(s)) ||
-        ![down, above, pending].every(s => /^\d+$/.test(s))) throw new Error('預警讀值不完整');
-    series.push({ dt, close, bias, draw, down, above, pending: Number(pending), ladder: Number(ladder), trend: Number(trend), union: Number(union) });
+        ![down, above, pending, brk20, brk140, brk240, brk600, brk1200].every(s => /^\d+$/.test(s))) throw new Error('預警讀值不完整');
+    // 暖機期長均線可能空白（null）；最新一列完整性在迴圈後檢查。
+    const smaNum = s => s === '' ? null : Number(s);
+    const smas = { 20: smaNum(sma20), 60: smaNum(sma60), 120: smaNum(sma120), 140: smaNum(sma140),
+                   240: smaNum(sma240), 600: smaNum(sma600), 1200: smaNum(sma1200) };
+    if (!Object.values(smas).every(v => v === null || (Number.isFinite(v) && v > 0))) throw new Error('均線讀值不完整');
+    series.push({ dt, close, bias, draw, down, above, pending: Number(pending), ladder: Number(ladder), trend: Number(trend), union: Number(union),
+                  smas, brk: { 20: Number(brk20), 140: Number(brk140), 240: Number(brk240), 600: Number(brk600), 1200: Number(brk1200) } });
   }
   if (!lastValid || series.length < 2) throw new Error('無完整部位資料');
+  if (!Object.values(series[series.length - 1].smas).every(v => v !== null)) throw new Error('最新均線讀值不完整');
   return series;
 }
 
@@ -2508,10 +2525,57 @@ async function loadAlert0050() {
     text('action', prev.union === last.union ? '維持' + position(last.union) : last.union ? '買進' : '賣出');
     text('status', '行情與聯集部位已核對；依預警表更新，不代表實際成交。');
     const pos = n => '<strong class="alert0050-status-' + (n ? 'ok' : 'neutral') + '">' + position(n) + '</strong>';
+    // 門檻顯示：目前值 vs 門檻，接近觸發時醒目提示，讓用戶知道達到多少要操作、是否快到。
+    const biasVal = parseFloat(last.bias), drawVal = parseFloat(last.draw);
+    const nearTag = t => '<span class="alert0050-near">' + t + '</span>';
+    const hitTag = t => '<span class="alert0050-hit">' + t + '</span>';
+    // 均線階梯買訊：最近一條在收盤上方、站回即觸發的均線（SMA20 需高乖離或月線在最上面）
+    const sma20Counts = biasVal > 25 || [120, 240, 600, 1200].every(n => last.smas[20] > last.smas[n]);
+    const reclaim = [60, 120, 240, 600, 1200].concat(sma20Counts ? [20] : [])
+      .filter(n => last.smas[n] > last.close)
+      .sort((a, b) => last.smas[a] - last.smas[b])[0];
+    const reclaimPct = reclaim ? (last.smas[reclaim] / last.close - 1) * 100 : null;
+    const ladderBuy = last.ladder
+      ? '持有中，看下方賣訊門檻'
+      : last.pending
+      ? nearTag('買訊待確認：明日收盤站上 SMA' + last.pending + '（' + last.smas[last.pending].toFixed(2) + '）即買進，站不上作廢')
+      : reclaim
+        ? '買訊：收盤站回 SMA' + reclaim + '（' + last.smas[reclaim].toFixed(2) + '，需漲 +' + reclaimPct.toFixed(1) + '%）或低點觸及均線且收盤站上，次日確認買進' +
+          (reclaimPct <= 3 ? ' ' + nearTag('接近買訊') : '')
+        : '買訊：收盤已在各均線之上，等低點觸及均線且收盤站上，次日確認買進';
+    const sellProg = [[140, 9], [240, 2], [600, 3], [1200, 2]].map(([n, need]) => {
+      const c = last.brk[n];
+      const s = '破SMA' + n + ' 連' + c + '/' + need + '日';
+      if (c >= need) return hitTag(s + '（已達門檻）');
+      if (last.ladder && c === need - 1) return nearTag(s + '，再1日賣出');
+      return s;
+    }).join('、');
+    const biasLine = '月年線乖離 ' + last.bias + ' vs 高乖離門檻 >25%（' +
+      (biasVal > 25 ? hitTag('已啟動 SMA20 保護，破SMA20 連' + last.brk[20] + '/3日停利賣出')
+                    : '還差 ' + (25 - biasVal).toFixed(1) + ' 個百分點，未啟動' + (biasVal >= 20 ? ' ' + nearTag('接近高乖離') : '')) + '）';
+    const aboveN = Number(last.above), downN = Number(last.down);
+    const sma60Pct = (last.smas[60] / last.close - 1) * 100;
+    const trendBuy = last.trend
+      ? '持有中，看下方賣訊門檻'
+      : aboveN >= 1
+      ? nearTag('站上SMA60 連' + aboveN + '/2日，再1日買進')
+      : '買訊：站上SMA60 連0/2日（SMA60 ' + last.smas[60].toFixed(2) + '，收盤需漲 +' + sma60Pct.toFixed(1) + '% 站上，連2日買進）' +
+        (sma60Pct <= 3 ? ' ' + nearTag('接近買訊') : '');
+    const trendSell = '賣訊（持有時）：距60日高回落 ' + last.draw + ' vs 門檻 ≥8%（' +
+      (drawVal >= 8 ? hitTag('已超過') : '還差 ' + (8 - drawVal).toFixed(1) + ' 個百分點') +
+      '）且跌破SMA120，急跌連' + downN + '/2日' +
+      (last.trend && downN === 1 ? ' ' + nearTag('再1日賣出') : downN >= 2 ? hitTag('（已達門檻）') : '');
+    const unionNote = last.union
+      ? '任一持有即持有（目前 ' + (last.ladder + last.trend) + '/2 持有）；兩個都賣出才賣出'
+      : '任一持有即持有（目前 0/2，空手）；下一買訊：' +
+        (last.pending ? '均線階梯明日確認 SMA' + last.pending + ' ' + nearTag('接近買訊')
+                      : reclaim && reclaimPct <= sma60Pct
+                        ? '均線階梯站回 SMA' + reclaim + '（需漲 +' + reclaimPct.toFixed(1) + '%，次日確認）' + (reclaimPct <= 3 ? ' ' + nearTag('接近買訊') : '')
+                        : '趨勢加急跌站上SMA60 連2日（需漲 +' + sma60Pct.toFixed(1) + '%）');
     const lines = [
-      ['均線階梯', last.ladder, '月年線乖離 ' + last.bias + '；' + (last.pending ? '待下日確認 SMA' + last.pending : '無待確認均線')],
-      ['趨勢加急跌', last.trend, '距 60 日高點回落 ' + last.draw + '；急跌連 ' + last.down + ' 日／站上 SMA60 連 ' + last.above + ' 日'],
-      ['V4 純聯集', last.union, '任一策略持有即持有']
+      ['均線階梯', last.ladder, ladderBuy + '<br>賣訊（持有時）：' + sellProg + '<br>' + biasLine],
+      ['趨勢加急跌', last.trend, trendBuy + '<br>' + trendSell],
+      ['V4 純聯集', last.union, unionNote]
     ];
     el('ma-tbody').innerHTML = lines.map(([name, holding, note]) =>
       '<tr><td><strong>' + name + '</strong></td><td>' + pos(holding) + '</td><td class="alert0050-reason">' + note + '</td></tr>'
