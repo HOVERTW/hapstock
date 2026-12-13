@@ -34,6 +34,9 @@ button:hover{background:var(--bg2)}
 .charging{background:rgba(200,146,10,.1);border-color:var(--gold)!important}.charging .sig-val{color:#854f0b}
 .escaping{background:rgba(216,90,48,.1);border-color:var(--red)!important}.escaping .sig-val{color:#993c1d}
 .ok{background:rgba(29,158,117,.08);border-color:var(--green)!important}.ok .sig-val{color:#0f6e56}
+.sig-protect{border:.5px solid var(--border);border-left:3px solid var(--gold);border-radius:var(--rl);background:var(--bg2);padding:10px 14px;margin-bottom:.75rem;font-size:11px;line-height:1.65;color:var(--text2)}
+.sig-protect b{color:var(--text);font-size:12px}
+.sig-protect ul{margin:4px 0 0;padding-left:16px}
 
 /* ── 進場標的判斷：強勢股延續率 ── */
 #blk-4{--regime-ink:#475569;--regime-tint:#f1f5f9;--regime-border:#94a3b8;background:var(--regime-tint);border:1.5px solid var(--regime-border);border-left:5px solid var(--regime-ink);padding:14px 18px;margin-bottom:13px;display:grid;grid-template-columns:minmax(0,1fr) minmax(220px,0.85fr);gap:12px 28px;align-items:center;min-width:0}
@@ -370,6 +373,16 @@ th.hist-col{background:rgba(232,150,10,.06);border-left:.5px dashed var(--border
       <div class="sig-val" id="blk-3-val"><span class="spin"></span></div>
       <div class="sig-hint" id="blk-3-hint">&lt;0.5 抄底｜&gt;2.0 逃頂</div>
     </div>
+  </div>
+  <div class="sig-protect">
+    <b>保護機制（正式 v5 寬鬆雙帽，四訊號全適用）</b>
+    <ul>
+      <li><b>抄底（衝）旗標</b>：觸發後強制買入持有，等待基礎策略賣訊解除；期間 0050 自觸發收盤價跌 <b>-15%</b>，停損解除旗標並賣出。</li>
+      <li><b>逃頂（逃）旗標</b>：觸發後強制賣出空手，等待基礎策略買訊解除；期間 0050 自觸發收盤價漲 <b>+15%</b>，追買解除旗標並買回。</li>
+      <li><b>旗標最長 120 個交易日</b>：到期自動解除，部位回到基礎策略（聯集＋上櫃投信）判斷，不無限期覆蓋。</li>
+      <li>衝、逃互斥：新訊號觸發即覆蓋舊旗標；保護解除後回到基礎部位，等待下一個新訊號，不因同一訊號重複觸發。</li>
+      <li>歷史回測：-15%／+15% 停損追買從未觸發，120 日上限曾觸發 1 次但部位不變，績效成本為零（+5717.0%／最大回撤 -21.3% 不變）。TECL 未還原價遇大額除息的假抄底，也受 -15%／120 日封頂兜底。</li>
+    </ul>
   </div>
   <div class="env-row" id="env-row">
     <span class="etag etag-gray"><span class="spin" style="width:12px;height:12px;border-width:1.5px"></span> 讀取環境資料...</span>
