@@ -466,8 +466,8 @@ th.hist-col{background:rgba(232,150,10,.06);border-left:.5px dashed var(--border
       <div class="alert0050-box-title">最近 10 次均線策略+抄底 逃頂訊號 切換</div>
       <div class="alert0050-table-wrap" style="max-height:240px;overflow-y:auto">
         <table class="alert0050-table">
-          <thead><tr><th>日期</th><th>操作</th><th>收盤部位</th></tr></thead>
-          <tbody id="a0050-rec-tbody"><tr><td colspan="3">等待資料</td></tr></tbody>
+          <thead><tr><th>日期</th><th>操作</th><th>價格</th><th>買入／賣出原因</th></tr></thead>
+          <tbody id="a0050-rec-tbody"><tr><td colspan="4">等待資料</td></tr></tbody>
         </table>
       </div>
     </div>
@@ -2580,10 +2580,15 @@ async function loadAlert0050() {
     el('ma-tbody').innerHTML = lines.map(([name, holding, note]) =>
       '<tr><td><strong>' + name + '</strong></td><td>' + pos(holding) + '</td><td class="alert0050-reason">' + note + '</td></tr>'
     ).join('');
-    el('rec-tbody').innerHTML = changes.slice(-10).reverse().map(row =>
-      '<tr><td>' + row.dt + '</td><td><span class="alert0050-badge alert0050-badge-' +
-      (row.union ? 'buy">買進' : 'sell">賣出') + '</span></td><td>' + position(row.union) + '</td></tr>'
-    ).join('') || '<tr><td colspan="3">此期間無部位切換</td></tr>';
+    // 最近 10 次 v5 切換（均線策略＋上櫃投信＋四訊號抄底逃頂），與 K 線圖 171 筆歸因同一清單
+    const closeByDate = new Map(series.map(row => [row.dt, row.close]));
+    el('rec-tbody').innerHTML = v5ChartTrades(series).slice(-10).reverse().map(trade =>
+      '<tr><td>' + trade.dt + '</td><td><span class="alert0050-badge alert0050-badge-' +
+      (trade.buy ? 'buy">買進' : 'sell">賣出') + '</span></td><td>' +
+      (closeByDate.has(trade.dt) ? closeByDate.get(trade.dt).toFixed(2) : '—') +
+      '</td><td class="alert0050-reason">' +
+      (trade.signalLabel ? '★' + trade.signalLabel + '｜' : '') + trade.reason + '</td></tr>'
+    ).join('') || '<tr><td colspan="4">此期間無部位切換</td></tr>';
     el('perf-wrap').innerHTML = '<table class="alert0050-perf-table"><thead><tr><th>比較項目</th><th>V4 純聯集</th><th>買進持有</th></tr></thead><tbody>' +
       '<tr><td>總報酬</td><td>' + pct(equity - 1) + '</td><td>' + pct(last.close / first.close - 1) + '</td></tr>' +
       '<tr><td>最大回撤</td><td>' + pct(dd) + '</td><td>' + pct(holdDD) + '</td></tr></tbody></table>' +
@@ -2596,7 +2601,7 @@ async function loadAlert0050() {
     text('latest-px', '—');
     text('action', '不顯示操作');
     el('ma-tbody').innerHTML = '<tr><td colspan="3">暫無已核對資料</td></tr>';
-    el('rec-tbody').innerHTML = '<tr><td colspan="3">暫無已核對資料</td></tr>';
+    el('rec-tbody').innerHTML = '<tr><td colspan="4">暫無已核對資料</td></tr>';
     text('perf-wrap', '暫無已核對資料');
     console.warn('0050 V4:', error.message);
   }
