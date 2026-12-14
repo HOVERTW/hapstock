@@ -334,6 +334,8 @@ th.hist-col{background:rgba(232,150,10,.06);border-left:.5px dashed var(--border
  .v4-break,.v4-comma{display:none}
  .v4-progress{display:block;padding:3px 8px;background:var(--bg2);margin-top:4px;border-radius:5px}
 }
+#a0050-ma-tbody td.alert0050-reason{white-space:normal;overflow-wrap:anywhere}
+#a0050-ma-tbody tr:first-child .alert0050-reason strong{color:var(--text);font-size:1.08em}
 </style>
 </head>
 <body>
@@ -452,10 +454,12 @@ th.hist-col{background:rgba(232,150,10,.06);border-left:.5px dashed var(--border
     </div>
     <div class="alert0050-pop-item">
       <b>聯集規則</b>
-      <p>每日部位＝兩個組成策略任一持有就持有，兩個都空手才空手。部位發生變化的當天，以當日收盤價買進或賣出全部資金。</p>
+      <p>每日部位＝兩個組成策略任一持有就持有，兩個都空手才空手。均線階梯若先確認站回 SMA240，無須等趨勢加急跌的 SMA60 確認。部位發生變化的當天，以當日收盤價買進或賣出全部資金。</p>
       <p>歷史上：兩個同時持有 56% 的日子、只有趨勢加急跌持有 25%、只有均線階梯持有 15%、兩個都空手只有 4%。曝險約 85%。</p>
     </div>
     <div class="alert0050-pop-item">
+      <b>錯過買賣時如何看提醒</b>
+      <p>V4 持有期間，新的階梯買點經次日確認，或重新連兩日站上 SMA60，會提醒尚未買進者。空手期間，賣出條件重新達到門檻時，會提醒仍持有者。持續超過同一門檻不會每天重報。已跟上部位者無須加碼或重複交易。提醒不計入回測，V5 方向不同時只列出條件。</p>
       <b>每日操作流程</b>
       <p>1. 更新今日 0050 還原收盤價、還原最低價，算七條移動平均線、高乖離率、近 60 日最高收盤價；<br>2. 判斷均線階梯策略今日是持有還是空手；<br>3. 判斷趨勢加急跌策略今日是持有還是空手；<br>4. 聯集狀態：任一持有就持有，兩個都空手就空手；<br>5. 最終狀態跟昨天不同，今天收盤前下單買賣全部資金；相同就什麼都不做。</p>
     </div>
@@ -2147,6 +2151,7 @@ function parseAlert0050Series(csv) {
   const [header, ...rows] = parseAlert0050CSV(csv);
   const keys = ['交易日','還原收','月年乖離','60日高點回落','急跌連續日','站上60日數','待確認均線','階梯部位','趨勢部位','聯集部位','SMA20','SMA60','SMA120','SMA140','SMA240','SMA600','SMA1200','高乖離破20日數','破140日數','破240日數','破600日數','破1200日數'];
   if (!header) throw new Error('資料表空白');
+  const lowCol = header.indexOf('還原低');
   const cols = keys.map(key => header.indexOf(key));
   if (cols.some(i => i < 0)) throw new Error('找不到預警表欄位');
   const series = [];
@@ -2173,7 +2178,8 @@ function parseAlert0050Series(csv) {
     const smas = { 20: smaNum(sma20), 60: smaNum(sma60), 120: smaNum(sma120), 140: smaNum(sma140),
                    240: smaNum(sma240), 600: smaNum(sma600), 1200: smaNum(sma1200) };
     if (!Object.values(smas).every(v => v === null || (Number.isFinite(v) && v > 0))) throw new Error('均線讀值不完整');
-    series.push({ dt, close, bias, draw, down, above, pending: Number(pending), ladder: Number(ladder), trend: Number(trend), union: Number(union),
+    const low = Number(String(row[lowCol] ?? '').replace(/,/g, ''));
+    series.push({ dt, close, low: low > 0 && low <= close ? low : NaN, bias, draw, down, above, pending: Number(pending), ladder: Number(ladder), trend: Number(trend), union: Number(union),
                   smas, brk: { 20: Number(brk20), 140: Number(brk140), 240: Number(brk240), 600: Number(brk600), 1200: Number(brk1200) } });
   }
   if (!lastValid || series.length < 2) throw new Error('無完整部位資料');
@@ -2543,6 +2549,40 @@ function alert0050ChartPointer(event) {
   window.matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',drawAlert0050Chart);
 })();
 
+// V4 reminders are informational. They never change model holdings or trade history.
+function v4Follow(series, changes, v5) {
+  const r = series.at(-1), p = series.at(-2), q = series.at(-3);
+  const change = changes.at(-1);
+  const action = r.union ? '買進' : '賣出';
+  const conflict = v5 && Boolean(r.union) !== v5.holding;
+  const notes = [];
+  if (r.union !== p.union) {
+    notes.push('<strong>' + r.dt + ' V4 切換 · ' + action + '</strong>');
+  } else {
+    if (change) notes.push('上次 V4 ' + action + ' ' + change.dt + '（' + change.close.toFixed(2) + '）');
+    const hits = [];
+    if (r.union) {
+      if (q) {
+        const m = p.smas;
+        const allow20 = m[20] > 1.25*m[240] || [120,240,600,1200].every(n => m[n] && m[20] > m[n]);
+        const trigger = [20,60,120,240,600,1200].find(n => m[n] && p.close > m[n] &&
+          (n === 20 ? allow20 && q.close < q.smas[n] : p.low <= m[n] || q.close < q.smas[n]));
+        if (trigger && r.close > r.smas[trigger]) hits.push('SMA' + trigger + ' 次日確認');
+      }
+      if (+r.above === 2) hits.push('連兩日站上 SMA60');
+    } else {
+      for (const [n,days] of [[20,3],[140,9],[240,2],[600,3],[1200,2]]) {
+        if (+r.brk[n] === days) hits.push((n===20?'高乖離期間':'')+'連 ' + days + ' 日跌破 SMA' + n);
+      }
+      if (+r.down === 2) hits.push('急跌連兩日');
+    }
+    if (hits.length) notes.push(r.dt + ' <strong>' + (conflict ? 'V4 條件再次成立' : r.union ? '補買提醒 · 尚未買進者' : '補賣提醒 · 仍持有者') + '</strong>｜' + hits.join('、'));
+    else notes.push(r.dt + ' 維持' + (r.union ? '持有' : '空手') + '，沒有新的' + action + '訊號。');
+  }
+  if (conflict) notes.push('<strong>方向不同｜V5 ' + (v5.holding?'持有':'空手') + '</strong>，此區僅顯示 V4，請分開判讀。');
+  return notes.join('<br>');
+}
+
 async function loadAlert0050() {
   const request = ++alert0050Request;
   resetAlert0050Chart('等待已核對行情與訊號…');
@@ -2582,19 +2622,21 @@ async function loadAlert0050() {
     const nearTag = t => '<span class="alert0050-near">' + t + '</span>';
     const hitTag = t => '<span class="alert0050-hit">' + t + '</span>';
     // 均線階梯買訊：最近一條在收盤上方、站回即觸發的均線（SMA20 需高乖離或月線在最上面）
-    const sma20Counts = biasVal > 25 || [120, 240, 600, 1200].every(n => last.smas[20] > last.smas[n]);
+    const sma20Counts = last.smas[20] > 1.25 * last.smas[240] || [120, 240, 600, 1200].every(n => last.smas[20] > last.smas[n]);
     const reclaim = [60, 120, 240, 600, 1200].concat(sma20Counts ? [20] : [])
       .filter(n => last.smas[n] > last.close)
       .sort((a, b) => last.smas[a] - last.smas[b])[0];
     const reclaimPct = reclaim ? (last.smas[reclaim] / last.close - 1) * 100 : null;
+    const level = n => 'SMA' + n + (n === 240 ? ' 年線' : '') + '（' + last.smas[n].toFixed(2) + '）';
+    const target = reclaim ? level(reclaim) + '，距離 +' + reclaimPct.toFixed(2) + '%' : '';
+    const pendingNote = last.pending ? nearTag('均線階梯 1/2 日') + ' 下個交易日收盤仍高於當日 SMA' + last.pending + ' 才買進，否則取消。' : '';
     const ladderBuy = last.ladder
       ? '持有中，看下方賣訊門檻'
-      : last.pending
-      ? nearTag('買訊待確認：明日收盤站上 SMA' + last.pending + '（' + last.smas[last.pending].toFixed(2) + '）即買進，站不上作廢')
-      : reclaim
-        ? '買訊：收盤站回 SMA' + reclaim + '（' + last.smas[reclaim].toFixed(2) + '，需漲 +' + reclaimPct.toFixed(1) + '%）或低點觸及均線且收盤站上，次日確認買進' +
-          (reclaimPct <= 3 ? ' ' + nearTag('接近買訊') : '')
-        : '買訊：收盤已在各均線之上，等低點觸及均線且收盤站上，次日確認買進';
+      : last.pending ? pendingNote + ' 目前參考值 ' + last.smas[last.pending].toFixed(2)
+      : (reclaim ? '最近可站回的均線為 ' + target + (reclaimPct <= 3 ? ' ' + nearTag('接近買訊') : '') : '目前沒有高於收盤價的合格均線。') +
+        '<br>可站回 SMA60、120、240、600、1200，或盤中觸及其中一條並收在該線上方。' +
+        (sma20Counts ? 'SMA20 也適用於站回。' : '目前 SMA20 不適用。') +
+        '首日記錄訊號，下一交易日收盤仍高於觸發均線才買進。';
     const sellProg = [[140, 9], [240, 2], [600, 3], [1200, 2]].map(([n, need]) => {
       const c = last.brk[n];
       const s = '破SMA' + n + ' 連' + c + '/' + need + '日';
@@ -2609,25 +2651,29 @@ async function loadAlert0050() {
     const sma60Pct = (last.smas[60] / last.close - 1) * 100;
     const trendBuy = last.trend
       ? '持有中，看下方賣訊門檻'
-      : aboveN >= 1
-      ? nearTag('站上SMA60 連' + aboveN + '/2日，再1日買進')
-      : '買訊：站上SMA60 連0/2日（SMA60 ' + last.smas[60].toFixed(2) + '，收盤需漲 +' + sma60Pct.toFixed(1) + '% 站上，連2日買進）' +
-        (sma60Pct <= 3 ? ' ' + nearTag('接近買訊') : '');
+      : '此策略須連續兩日收盤高於 ' + level(60) + '。' +
+        (aboveN >= 1 ? nearTag('1/2 日，下個交易日確認')
+          : '0/2 日，距離 +' + sma60Pct.toFixed(2) + '%' + (sma60Pct <= 3 ? ' ' + nearTag('接近買訊') : ''));
     const trendSell = '賣訊（持有時）：距60日高回落 ' + last.draw + ' vs 門檻 ≥8%（' +
       (drawVal >= 8 ? hitTag('已超過') : '還差 ' + (8 - drawVal).toFixed(1) + ' 個百分點') +
       '）且跌破SMA120，急跌連' + downN + '/2日' +
       (last.trend && downN === 1 ? ' ' + nearTag('再1日賣出') : downN >= 2 ? hitTag('（已達門檻）') : '');
+    const watch = [];
+    if (!last.union) {
+      if (last.pending) watch.push(pendingNote);
+      if (aboveN >= 1) watch.push(nearTag('趨勢加急跌 1/2 日') + ' 下個交易日收盤仍高於當日 SMA60 即確認。');
+      if (!watch.length) watch.push(reclaim
+        ? '<strong>最近站回目標 · ' + target + '</strong><br>均線階梯 0/2 日。收盤站回後，下一交易日收盤仍高於該線才買進。'
+        : '等待均線支撐或新的站回訊號。');
+      watch.push('兩套策略任一確認就買進。均線與距離依 ' + last.dt + ' 收盤估算，每日更新。');
+    }
     const unionNote = last.union
-      ? '任一持有即持有（目前 ' + (last.ladder + last.trend) + '/2 持有）；兩個都賣出才賣出'
-      : '任一持有即持有（目前 0/2，空手）；下一買訊：' +
-        (last.pending ? '均線階梯明日確認 SMA' + last.pending + ' ' + nearTag('接近買訊')
-                      : reclaim && reclaimPct <= sma60Pct
-                        ? '均線階梯站回 SMA' + reclaim + '（需漲 +' + reclaimPct.toFixed(1) + '%，次日確認）' + (reclaimPct <= 3 ? ' ' + nearTag('接近買訊') : '')
-                        : '趨勢加急跌站上SMA60 連2日（需漲 +' + sma60Pct.toFixed(1) + '%）');
+      ? '目前持有策略：' + [last.ladder && '均線階梯', last.trend && '趨勢加急跌'].filter(Boolean).join('、') + '。兩者都空手才賣出。'
+      : watch.join('<br>');
     const lines = [
+      ['V4 純聯集', last.union, unionNote + '<br>' + v4Follow(series, changes, STRATEGY_V5)],
       ['均線階梯', last.ladder, ladderBuy + '<br>賣訊（持有時）：' + sellProg + '<br>' + biasLine],
-      ['趨勢加急跌', last.trend, trendBuy + '<br>' + trendSell],
-      ['V4 純聯集', last.union, unionNote]
+      ['趨勢加急跌', last.trend, trendBuy + '<br>' + trendSell]
     ];
     el('ma-tbody').innerHTML = lines.map(([name, holding, note]) =>
       '<tr><td><strong>' + name + '</strong></td><td>' + pos(holding) + '</td><td class="alert0050-reason"><span class="v4-part">' + note.split('<br>').join('</span><br class="v4-break"><span class="v4-part">') + '</span></td></tr>'
