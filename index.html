@@ -320,6 +320,20 @@ th.hist-col{background:rgba(232,150,10,.06);border-left:.5px dashed var(--border
 .a0050-chart [hidden]{display:none!important}
 @media(max-width:600px){.a0050-chart{padding:9px;min-width:0}.a0050-chart-stage{height:440px}.a0050-chart-title{font-size:12px}}
 
+@media(max-width:760px){
+ .v4-summary,.v4-summary tbody{display:block;width:100%;min-width:0}
+ .v4-summary thead{display:none}
+ #a0050-ma-tbody tr{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;padding:12px;gap:8px;background:var(--bg)}
+ #a0050-ma-tbody tr+tr{border-top:5px solid var(--bg2)}
+ #a0050-ma-tbody td{display:block;position:static;min-width:0;padding:0;border:none;white-space:normal;font-size:16px;text-align:left;color:var(--text)}
+ #a0050-ma-tbody td[colspan],#a0050-ma-tbody .alert0050-reason{grid-column:1/-1;font-size:15px;line-height:1.65;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+ #a0050-ma-tbody td:nth-child(2) span{font-size:14px}
+ #a0050-ma-tbody .alert0050-reason span{white-space:normal;font-size:inherit}
+ .v4-part{display:block}
+ .v4-part~.v4-part{border-top:1px solid var(--border);padding-top:8px;margin-top:8px}
+ .v4-break,.v4-comma{display:none}
+ .v4-progress{display:block;padding:3px 8px;background:var(--bg2);margin-top:4px;border-radius:5px}
+}
 </style>
 </head>
 <body>
@@ -457,7 +471,7 @@ th.hist-col{background:rgba(232,150,10,.06);border-left:.5px dashed var(--border
     <div class="alert0050-box">
       <div class="alert0050-box-title">V4 收盤部位與預警 <a href="https://docs.google.com/spreadsheets/d/1K0YlWLOhYTBUEOJsoycGPMxzyzZJr1cygH1rON6JxPE/edit?gid=1676958486#gid=1676958486" target="_blank" rel="noopener noreferrer">0050 預警表</a></div>
       <div class="alert0050-table-wrap">
-        <table class="alert0050-table">
+        <table class="alert0050-table v4-summary">
           <thead><tr><th>策略</th><th>部位</th><th>判斷依據</th></tr></thead>
           <tbody id="a0050-ma-tbody"><tr><td colspan="3">等待資料</td></tr></tbody>
         </table>
@@ -2587,7 +2601,7 @@ async function loadAlert0050() {
       if (c >= need) return hitTag(s + '（已達門檻）');
       if (last.ladder && c === need - 1) return nearTag(s + '，再1日賣出');
       return s;
-    }).join('、');
+    }).map(item => '<span class="v4-progress">' + item + '</span>').join('<span class="v4-comma">、</span>');
     const biasLine = '月年線乖離 ' + last.bias + ' vs 高乖離門檻 >25%（' +
       (biasVal > 25 ? hitTag('已啟動 SMA20 保護，破SMA20 連' + last.brk[20] + '/3日停利賣出')
                     : '還差 ' + (25 - biasVal).toFixed(1) + ' 個百分點，未啟動' + (biasVal >= 20 ? ' ' + nearTag('接近高乖離') : '')) + '）';
@@ -2616,7 +2630,7 @@ async function loadAlert0050() {
       ['V4 純聯集', last.union, unionNote]
     ];
     el('ma-tbody').innerHTML = lines.map(([name, holding, note]) =>
-      '<tr><td><strong>' + name + '</strong></td><td>' + pos(holding) + '</td><td class="alert0050-reason">' + note + '</td></tr>'
+      '<tr><td><strong>' + name + '</strong></td><td>' + pos(holding) + '</td><td class="alert0050-reason"><span class="v4-part">' + note.split('<br>').join('</span><br class="v4-break"><span class="v4-part">') + '</span></td></tr>'
     ).join('');
     // 最近 10 次 v5 切換（均線策略＋四訊號抄底逃頂），與 K 線圖 119 筆歸因同一清單
     const closeByDate = new Map(series.map(row => [row.dt, row.close]));
