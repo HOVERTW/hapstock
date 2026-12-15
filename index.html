@@ -2266,9 +2266,12 @@ function v5ChartTrades(series) {
     if (known.has(row.dt)) continue;
     if (mode === 'hold' && entryPx &&
         (row.close / entryPx - 1 <= -0.15 || i - entryIdx >= 120)) {
-      const capReason = src + (row.close / entryPx - 1 <= -0.15 ? '-15%停損封頂' : '旗標120日到期封頂');
-      trades.push({dt: row.dt, buy: false, signal: true,
-        reason: capReason, signalLabel: v5SignalLabel(capReason)});
+      // 封頂只解除旗標、回到聯集判斷：聯集仍持有時部位不變，不產生賣出
+      if (!row.union) {
+        const capReason = src + (row.close / entryPx - 1 <= -0.15 ? '-15%停損封頂' : '旗標120日到期封頂');
+        trades.push({dt: row.dt, buy: false, signal: true,
+          reason: capReason, signalLabel: v5SignalLabel(capReason)});
+      }
       mode = null;
       continue;
     }
