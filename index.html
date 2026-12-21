@@ -556,8 +556,9 @@ th.hist-col{background:rgba(232,150,10,.06);border-left:.5px dashed var(--border
   </div>
   <div id="total-info" class="info-pop">
     <b>總分計算方式</b><br>
-    <b>盤整</b>：（基本面×0.8 + 技術籌碼×0.2）× 新聞熱度分數；1.00→×1，1.05→×1.10，1.10→×1.15，1.15/1.20→×1.2，1.25→×1.1，1.30/1.35→×1，1.40/1.45/1.50→×0.90。<br>
-    <b>延續</b>：（基本面×0.7 + 技術籌碼×0.3）× 新聞熱度分數；1.00→×1.00，1.05→×1.05，1.10/1.15→×1.10，1.20/1.25→×1.15，1.30/1.35→×1.20，1.40/1.45→×1.25，1.50→×1.30。<br>
+    <b>盤整</b>：（基本面×0.8 + 技術籌碼×0.2）× 新聞熱度分數 × 目標價加權；1.00→×1，1.05→×1.10，1.10→×1.15，1.15/1.20→×1.2，1.25→×1.1，1.30/1.35→×1，1.40/1.45/1.50→×0.90。<br>
+    <b>延續</b>：（基本面×0.7 + 技術籌碼×0.3）× 新聞熱度分數 × 目標價加權；1.00→×1.00，1.05→×1.05，1.10/1.15→×1.10，1.20/1.25→×1.15，1.30/1.35→×1.20，1.40/1.45→×1.25，1.50→×1.30。<br>
+    目標價加權讀自「產業分類」D 欄；該日無資料則不調整總分（×1）。<br>
     總分直接依上方強勢股延續率判定：≥ 40% 為「延續」，< 40% 為「盤整」；資料不足時預設採「盤整」加權。以上總分皆為頁面重新計算，<b>不讀取原始 Excel 的總分</b>。
   </div>
   <div id="stock-loading" class="loading"><span class="spin"></span>載入產業資料...</div>
@@ -568,6 +569,7 @@ th.hist-col{background:rgba(232,150,10,.06);border-left:.5px dashed var(--border
         <th onclick="sort('code')">代號</th>
         <th onclick="sort('industry')">產業</th><th onclick="sort('sector')">細產業</th>
         <th onclick="sort('newsHeat')">新聞熱度</th>
+        <th onclick="sort('targetPriceWeight')" title="目標價加權倍數">目標價</th>
         <th onclick="sort('price')">股價</th>
         <th onclick="sort('fund')">基本面分</th>
         <th onclick="sort('tech')">技術籌碼分</th>
@@ -637,20 +639,21 @@ function newsHeatFactor(heat, status) {
   return table[key] !== undefined ? table[key] : 1;
 }
 
-function recalculateTotals() {
-  // 僅依「延續／盤整」二分法計分；資料不足時 MARKET_STATUS 預設為盤整。
-  const isTrend = MARKET_STATUS === '延續';
-  const fundWeight = isTrend ? 0.7 : 0.8;
-  const techWeight = isTrend ? 0.3 : 0.2;
+function parseTargetPriceWeight(value) {
+  const raw = String(value ?? '').trim();
+  if (!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(raw)) return null;
+  const factor = Number(raw);
+  return Number.isFinite(factor) ? factor : null;
+}
 
-  STOCKS.forEach(r => {
-    const heatFactor = newsHeatFactor(r.newsHeat, MARKET_STATUS);
-    r.newsHeatScore = heatFactor;
-    r.total = (r.fund * fundWeight + r.tech * techWeight) * heatFactor;
-    r.scoreMode = isTrend
-      ? '基本面0.7＋技術0.3×新聞熱度'
-      : '基本面0.8＋技術0.2×新聞熱度';
-  });
+function weightedStockTotal(fund, tech, mode, heatFactor, targetPriceWeight) {
+  const isTrend = mode === '延續';
+  return (fund * (isTrend ? 0.7 : 0.8) + tech * (isTrend ? 0.3 : 0.2))
+    * heatFactor * (targetPriceWeight ?? 1);
+}
+
+function recalculateTotals() {
+  applyScoreToStocks(STOCKS, MARKET_STATUS);
 }
 
 // 總分尚未確認前，隱藏股票表格並顯示讀取狀態。
@@ -1217,6 +1220,7 @@ function buildHead() {
     '<th onclick="sort(\'code\')">代號</th>' +
     '<th onclick="sort(\'industry\')">產業</th><th onclick="sort(\'sector\')">細產業</th>' +
     '<th onclick="sort(\'newsHeat\')">新聞熱度</th>' +
+    '<th onclick="sort(\'targetPriceWeight\')" title="目標價加權倍數">目標價</th>' +
     '<th onclick="sort(\'price\')">股價</th>' + (h ? '<th class="hist-col">今日股價／漲跌%</th>' : '') +
     '<th onclick="sort(\'fund\')">基本面分</th>' +
     '<th onclick="sort(\'tech\')">技術籌碼分</th>' + (h ? '<th class="hist-col">今日技術面分</th>' : '') +
@@ -1255,7 +1259,7 @@ function render() {
   buildHead();
   const rows = getRows();
   if (!rows.length) {
-    document.getElementById('tbl').innerHTML = '<tr><td colspan="' + (compareMode !== 'none' ? 20 : 15) + '" style="padding:2rem;text-align:center;color:var(--text3)">沒有符合條件的資料</td></tr>';
+    document.getElementById('tbl').innerHTML = '<tr><td colspan="' + (compareMode !== 'none' ? 21 : 16) + '" style="padding:2rem;text-align:center;color:var(--text3)">沒有符合條件的資料</td></tr>';
     return;
   }
   const maxF   = Math.max(...rows.map(r => r.fund), TSMC_FUND + 1);
@@ -1278,6 +1282,7 @@ function render() {
       '<td title="' + r.industry + '">' + r.industry + '</td>' +
       '<td title="' + r.sector + '">' + r.sector + '</td>' +
       '<td class="' + wtCls + '">' + r.newsHeatRaw + '</td>' +
+      '<td style="font-variant-numeric:tabular-nums">' + (r.targetPriceWeight == null ? '—' : '×' + r.targetPriceWeight.toFixed(2)) + '</td>' +
       '<td style="font-weight:500">' + (r.price > 0 ? r.price.toLocaleString() : '—') + '</td>' + histCell(r, 'price') +
       '<td><div class="sc"><span class="' + fundCls + '">' + fundIcon + r.fund.toFixed(1) + '</span><div class="bar"><div class="bf" style="width:' + pF + '%;background:' + (above ? 'var(--green)' : 'var(--blue)') + '"></div></div></div></td>' +
       '<td><div class="sc"><span style="color:var(--purple)">' + r.tech.toFixed(1) + '</span><div class="bar"><div class="bf" style="width:' + pT + '%;background:var(--purple)"></div></div></div></td>' + histCell(r, 'tech') +
@@ -1481,8 +1486,11 @@ async function setCompare(sel) {
     const heat = n(heatRaw) || 1;
     const mode = MARKET_STATUS === '延續' ? '延續' : '盤整';
     const factor = newsHeatFactor(heat, mode);
-    const total = (fund * (mode === '延續' ? 0.7 : 0.8) + tech * (mode === '延續' ? 0.3 : 0.2)) * factor;
-    const turnoverRaw = get(row, '日均成交額(億)', '日均成交額(億元)') || String(row[62] ?? '').trim();
+    const targetPriceWeight = parseTargetPriceWeight(get(row, '目標價加權'));
+    const total = weightedStockTotal(fund, tech, mode, factor, targetPriceWeight);
+    const turnoverRaw = ('日均成交額(億)' in hi || '日均成交額(億元)' in hi)
+      ? get(row, '日均成交額(億)', '日均成交額(億元)')
+      : String(row[hi['目標價加權'] === 3 ? 63 : 62] ?? '').trim();
     map[code + '|' + sector] = {
       price: n(get(row, '當日股價')),
       tech,
@@ -1795,7 +1803,7 @@ function parseStockCSVRows(text){
     return '';
   };
   // 優先用欄名定位，避免 CSV 匯出時空白標題／空白 A 欄造成索引位移；
-  // 來源確定為 BK 時，才以 BK（第 63 欄，index 62）作為固定備援。不讀「萬」欄、不換算。
+  // 缺欄名才以舊版 BK 或插入 D 欄後的 BL 備援。不讀「萬」欄、不換算。
   const turnoverHeaderIndex=hdr.findIndex(h=>{
     const key=normalizeHeader(h);
     return key.includes('日均成交額') && key.includes('億') && !key.includes('萬');
@@ -1806,9 +1814,8 @@ function parseStockCSVRows(text){
     const sector=col(row,'類別')||String(row[0]||'').trim();
     const w=col(row,'新聞熱度','類別加權');
     const monthChange=col(row,'近一個月漲幅');
-    const headerTurnover=turnoverHeaderIndex>=0 ? String(row[turnoverHeaderIndex]??'').trim() : '';
-    const bkTurnover=String(row[62]??'').trim();
-    const avgTurnoverRaw=headerTurnover!=='' ? headerTurnover : bkTurnover;
+    const turnoverIndex=turnoverHeaderIndex>=0 ? turnoverHeaderIndex : ci['目標價加權']===3 ? 63 : 62;
+    const avgTurnoverRaw=String(row[turnoverIndex]??'').trim();
     const avgTurnover=parseTurnoverValue(avgTurnoverRaw);
     return {
       name,
@@ -1817,6 +1824,7 @@ function parseStockCSVRows(text){
       industry:lookupIndustry(sector),
       newsHeat:n(w),
       newsHeatRaw:w||'1',
+      targetPriceWeight:parseTargetPriceWeight(col(row,'目標價加權')),
       fund:n(col(row,'基本面分')),
       tech:n(col(row,'技術籌碼分')),
       price:n(col(row,'當日股價')),
@@ -1836,15 +1844,13 @@ function parseStockCSVRows(text){
 function applyScoreToStocks(stocks,status,marketReturn){
   // 匯出與畫面採用相同二分法；狀態缺值或資料不足一律視為盤整。
   const effectiveStatus = status === '延續' ? '延續' : '盤整';
-  const fw = effectiveStatus === '延續' ? 0.7 : 0.8;
-  const tw = effectiveStatus === '延續' ? 0.3 : 0.2;
   stocks.forEach(r=>{
     const hf = newsHeatFactor(r.newsHeat,effectiveStatus);
     r.newsHeatScore = hf;
-    r.total = (r.fund * fw + r.tech * tw) * hf;
+    r.total = weightedStockTotal(r.fund, r.tech, effectiveStatus, hf, r.targetPriceWeight);
     r.scoreMode = effectiveStatus === '延續'
-      ? '基本面0.7＋技術0.3×新聞熱度'
-      : '基本面0.8＋技術0.2×新聞熱度';
+      ? '（基本面0.7＋技術0.3）×新聞熱度×目標價加權'
+      : '（基本面0.8＋技術0.2）×新聞熱度×目標價加權';
   });
   return stocks;
 }
@@ -1921,7 +1927,7 @@ function buildDailyExportSheet({label,status,marketReturn,stockText,persistence}
   const normalized=applyScoreToStocks(parseStockCSVRows(stockText),status,marketReturn);
   const byCode=new Map();
   normalized.forEach(r=>{
-    const key=(r.code||'')+'|'+(r.name||'');
+    const key=JSON.stringify([r.code||'',r.name||'',r.sector||'']);
     byCode.set(key,r);
   });
 
@@ -1929,7 +1935,7 @@ function buildDailyExportSheet({label,status,marketReturn,stockText,persistence}
   const calcHeaders=['產業','匯出_市場情況','匯出_市場近一個月漲跌','匯出_新聞熱度分數','匯出_新總分','匯出_評分模式'];
   const stockHeaderRow=raw.headers.concat(calcHeaders);
   const stockRows=raw.rows.map(row=>{
-    const key=exportCell(row,raw.index,'代號')+'|'+exportCell(row,raw.index,'名稱');
+    const key=JSON.stringify([exportCell(row,raw.index,'代號'),exportCell(row,raw.index,'名稱'),exportCell(row,raw.index,'類別')||String(row[0]??'').trim()]);
     const r=byCode.get(key);
     return row.concat([
       lookupIndustry(exportCell(row,raw.index,'類別') || row[0]),
