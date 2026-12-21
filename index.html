@@ -1270,6 +1270,7 @@ function render() {
     const above   = r.fund >= TSMC_FUND && r.total >= TSMC_TOTAL;
     const sig     = techLabel(r.kline);
     const wtCls   = r.newsHeat >= 1.2 ? 'wt12' : r.newsHeat >= 1.1 ? 'wt115' : '';
+    const targetPriceCls = r.targetPriceWeight >= 1.2 ? 'wt12' : r.targetPriceWeight >= 1.1 ? 'wt115' : '';
     const fundCls = above ? 'above' : 'below';
     const fundIcon = above ? '★ ' : '';
     const pF   = Math.round(r.fund / maxF * 100);
@@ -1282,7 +1283,7 @@ function render() {
       '<td title="' + r.industry + '">' + r.industry + '</td>' +
       '<td title="' + r.sector + '">' + r.sector + '</td>' +
       '<td class="' + wtCls + '">' + r.newsHeatRaw + '</td>' +
-      '<td style="font-variant-numeric:tabular-nums">' + (r.targetPriceWeight == null ? '—' : '×' + r.targetPriceWeight.toFixed(2)) + '</td>' +
+      '<td class="' + targetPriceCls + '">' + (r.targetPriceWeight == null ? '—' : r.targetPriceWeight.toFixed(2)) + '</td>' +
       '<td style="font-weight:500">' + (r.price > 0 ? r.price.toLocaleString() : '—') + '</td>' + histCell(r, 'price') +
       '<td><div class="sc"><span class="' + fundCls + '">' + fundIcon + r.fund.toFixed(1) + '</span><div class="bar"><div class="bf" style="width:' + pF + '%;background:' + (above ? 'var(--green)' : 'var(--blue)') + '"></div></div></div></td>' +
       '<td><div class="sc"><span style="color:var(--purple)">' + r.tech.toFixed(1) + '</span><div class="bar"><div class="bf" style="width:' + pT + '%;background:var(--purple)"></div></div></div></td>' + histCell(r, 'tech') +
