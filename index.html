@@ -536,6 +536,10 @@ th.hist-col{background:rgba(232,150,10,.06);border-left:.5px dashed var(--border
     <select id="w-select" onchange="setWSelect(this)" style="font-size:12px;padding:5px 10px;border-radius:var(--r);border:.5px solid var(--border2);background:var(--bg);color:var(--text);cursor:pointer;outline:none">
       <option value="all">全部新聞熱度</option>
     </select>
+    <select id="target-price-select" aria-label="目標價加權篩選" onchange="setTargetPriceSelect(this)" style="font-size:12px;padding:5px 10px;border-radius:var(--r);border:.5px solid var(--border2);background:var(--bg);color:var(--text);cursor:pointer;outline:none">
+      <option value="all">全部目標價</option>
+      <option value="lt1">目標價 &lt; 1</option>
+    </select>
     <div class="chip hi" id="above-btn" onclick="toggleAbove(this)">★ 達台積標準（基本面＋總分）</div>
     <div class="chip" id="dedup-btn" onclick="toggleDedup(this)" style="border-color:#7c5cbf;color:#7c5cbf">去除重複（保留基本面分高）</div>
     <div class="chip" id="volatility-btn" onclick="toggleVolatility(this)" title="啟用後，隱藏近一個月漲幅介於 -5% 至 +5%（含），以及漲幅 ≥ +50% 或 ≤ -50% 的股票" style="border-color:#d97706;color:#d97706">隱藏大小波動</div>
@@ -596,7 +600,7 @@ const FORK_PERSIST_CSV = "https://docs.google.com/spreadsheets/d/12170ie-J0zr0uJ
 let TSMC_FUND = 0, TSMC_TOTAL = 0, TSMC_PE = 0; // 動態從資料讀取台積電分數與本益比
 
 let STOCKS = [], MKT = { escape:0, charge:0, rows:[] };
-let newsHeatFilter = 'all', aboveOnly = false, dedupMode = false, hideSmallExtremeVolatility = false, sortK = 'total', sortD = -1;
+let newsHeatFilter = 'all', targetPriceFilter = 'all', aboveOnly = false, dedupMode = false, hideSmallExtremeVolatility = false, sortK = 'total', sortD = -1;
 let compareMode = 'none';
 let BASE_DATE = null;   // 回測基準日（null = 今日即時資料）
 let BASE_LABEL = '';
@@ -1026,6 +1030,22 @@ function processStockCSV(text) {
   const sel = document.getElementById('w-select');
   sel.innerHTML = '<option value="all">全部新聞熱度</option>' +
     newsHeatSet.map(w => '<option value="' + w + '">新聞熱度 ≥ ' + w + '</option>').join('');
+  buildTargetPriceOptions();
+}
+
+function buildTargetPriceOptions() {
+  const sel = document.getElementById('target-price-select');
+  const values = new Set(STOCKS.map(r => r.targetPriceWeight).filter(Number.isFinite));
+  values.add(1);
+  if (targetPriceFilter !== 'all' && targetPriceFilter !== 'lt1') {
+    const selected = Number(targetPriceFilter);
+    if (Number.isFinite(selected)) values.add(selected);
+  }
+  const ordered = [...values].sort((a, b) => b - a);
+  sel.innerHTML = '<option value="all">全部目標價</option>' +
+    '<option value="lt1">目標價 &lt; 1</option>' +
+    ordered.map(w => '<option value="' + w + '">目標價 ≥ ' + w.toFixed(2) + '</option>').join('');
+  sel.value = targetPriceFilter;
 }
 
 async function loadStocks() {
@@ -1153,6 +1173,13 @@ function techLabel(k) {
   return { l: '— 整理', c: 'kn' };
 }
 
+function matchesTargetPriceFilter(weight, filter) {
+  if (filter === 'all') return true;
+  if (!Number.isFinite(weight)) return false;
+  if (filter === 'lt1') return weight < 1;
+  return weight >= Number(filter);
+}
+
 function getRows() {
   const q = (document.getElementById('q') || {}).value.toLowerCase() || '';
   const fv0 = (document.getElementById('thr-fund') || {}).value;
@@ -1161,6 +1188,7 @@ function getRows() {
   const minTech = (tv0 !== undefined && tv0 !== '') ? parseFloat(tv0) : null;
   let rows = STOCKS.filter(r => {
     if (newsHeatFilter !== 'all' && r.newsHeat < parseFloat(newsHeatFilter)) return false;
+    if (!matchesTargetPriceFilter(r.targetPriceWeight, targetPriceFilter)) return false;
     if (hideSmallExtremeVolatility && r.price_chg_raw !== '' && r.price_chg_raw != null) {
       const monthlyChange = parseFloat(String(r.price_chg_raw).replace(/[^\d.\-]/g, ''));
       if (Number.isFinite(monthlyChange) && ((monthlyChange >= -5 && monthlyChange <= 5) || monthlyChange >= 50 || monthlyChange <= -50)) return false;
@@ -1306,6 +1334,10 @@ function setW(w, el) {
 }
 function setWSelect(sel) {
   newsHeatFilter = sel.value;
+  render();
+}
+function setTargetPriceSelect(sel) {
+  targetPriceFilter = sel.value;
   render();
 }
 function toggleAbove(el) {
