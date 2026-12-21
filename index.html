@@ -1035,11 +1035,12 @@ function processStockCSV(text) {
 
 function buildTargetPriceOptions() {
   const sel = document.getElementById('target-price-select');
-  const values = new Set(STOCKS.map(r => r.targetPriceWeight).filter(Number.isFinite));
+  const values = new Set(STOCKS.map(r => r.targetPriceWeight).filter(w => Number.isFinite(w) && w >= 1));
   values.add(1);
   if (targetPriceFilter !== 'all' && targetPriceFilter !== 'lt1') {
     const selected = Number(targetPriceFilter);
-    if (Number.isFinite(selected)) values.add(selected);
+    if (Number.isFinite(selected) && selected >= 1) values.add(selected);
+    else targetPriceFilter = 'all';
   }
   const ordered = [...values].sort((a, b) => b - a);
   sel.innerHTML = '<option value="all">全部目標價</option>' +
