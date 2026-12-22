@@ -2606,10 +2606,11 @@ async function loadAlert0050() {
     const first = series[0], last = series[series.length - 1], prev = series[series.length - 2];
     const summary = parseAlert0050CSV(metaCSV).find(r => r[0] === '最新交易日／收盤');
     const [summaryDate, summaryClose] = String(summary?.[1] ?? '').split('｜').map(s => s.trim());
-    if (alert0050Date(summaryDate) !== last.dt || !summaryClose ||
-        !(Math.abs(Number(summaryClose.replace(/,/g, '')) - last.close) <= 0.0051)) {
+    const summaryPending = !summaryClose || !Number.isFinite(Number(summaryClose.replace(/,/g, '')));
+    if (!summaryPending && (alert0050Date(summaryDate) !== last.dt ||
+        !(Math.abs(Number(summaryClose.replace(/,/g, '')) - last.close) <= 0.0051))) {
       throw new Error('行情與聯集部位尚未同步');
-    }
+    } // 當日待補還原價時，以逐日表最新完整列為準
     const { equity, dd, holdDD, changes } = alert0050Stats(series);
     const pct = n => (n * 100).toFixed(1) + '%';
     const position = n => n ? '持有' : '空手';
