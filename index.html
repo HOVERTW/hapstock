@@ -891,55 +891,52 @@ function renderSignalCards(signals) {
 // B：USDJPY 10日跌>2.5% 且 SOX 10日跌>7% 邊緣觸發，持有減半 5 台股交易日（日圓落後 8 曆日）。
 // H3：DGS2 63 觀測升>1.0pp 邊緣觸發，強制空手 20 台股交易日。H3 優先於 B。
 let STRATEGY_V6 = null; // {ok, bActive, h3Active, bRemain, h3Remain, finalPos, updated, dataDate}
-function v6Num(raw, pctLike) {
+// 此分頁的變化欄直接使用百分點數值（0.9161 = 0.9161%，不是比例）。
+// 數值必須完整符合格式，不能將 2026-12-15 之類的日期解析為 2026。
+function v6Num(raw) {
   const t = String(raw ?? '').trim();
   if (!t || isSheetError(t)) return null;
-  const hasPct = t.includes('%');
-  const n = parseFloat(t.replace(/[% ,+]/g, ''));
-  if (!isFinite(n)) return null;
-  // 百分比類欄位：帶 % 直接用；無 % 且 |值|<=0.2 視為小數比例（如 -0.031 = -3.1%）。
-  if (pctLike && !hasPct && Math.abs(n) <= 0.2 && n !== 0) return n * 100;
-  return n;
+  const m = t.match(/^([+−-]?(?:\d+(?:\.\d*)?|\.\d+))\s*(?:%|pp|個百分點)?$/i);
+  if (!m) return null;
+  const n = Number(m[1].replace('−', '-'));
+  return Number.isFinite(n) ? n : null;
 }
-function v6Active(raw, remain) {
-  if (remain !== null && remain > 0) return true;
+function v6Active(raw, remain, maxDays) {
+  if (!Number.isInteger(remain) || remain < 0 || remain > maxDays) return null;
+  // 剩餘交易日為權威；只接受明確的觸發狀態，避免把條件狀態誤認為作用期。
   const t = String(raw ?? '').trim();
-  if (!t) return false;
-  if (/未觸發|未生效|無訊號|不觸發|否|false/i.test(t)) return false;
-  if (/觸發|生效|減半|半倉|強制空手|空手中|是|true/i.test(t)) return true;
-  const n = parseFloat(t);
-  return isFinite(n) && n > 0;
+  const inactive = /^(未觸發|未生效|無訊號|不觸發|否|false|0)$/i.test(t);
+  const active = /^(觸發中|已觸發|觸發|生效中|生效|作用中|減半|半倉|強制空手|空手中|是|true|1)$/i.test(t);
+  // 狀態文字供顯示；只有明確互相矛盾時才拒絕，避免未來文字格式改變造成漏訊號。
+  if ((inactive && remain > 0) || (active && remain === 0)) return null;
+  return remain > 0;
 }
 function parseV6Rows(rows) {
   const kv = new Map();
-  (rows || []).forEach(r => {
-    const k = String((r && r[0]) || '').trim();
-    if (k && !kv.has(k)) kv.set(k, String((r && r[1]) ?? '').trim());
-  });
-  const find = re => {
-    for (const [k, v] of kv) if (re.test(k)) return v;
-    return null;
-  };
-  const jpyRaw = find(/日圓|USDJPY|JPY/i);
-  const soxRaw = find(/費半|SOX/i);
-  const dgs2Raw = find(/DGS2|63/i);
-  // 分頁不存在時 gviz 回第一分頁（訊號總覽），其中沒有 B/H3 關鍵字 → 視為待更新。
-  const hasV6 = [...kv.keys()].some(k => /v6|日圓|費半|SOX|DGS2|H3/i.test(k));
-  if (!hasV6 || (jpyRaw === null && soxRaw === null && dgs2Raw === null)) return null;
-  const bRemain = v6Num(find(/B.*剩餘|剩餘.*B/i), false);
-  const h3Remain = v6Num(find(/H3.*剩餘|剩餘.*H3/i), false);
-  const bState = find(/B.*(觸發|狀態)|日圓.*(觸發|狀態)/i);
-  const h3State = find(/H3.*(觸發|狀態)/i);
-  return {
-    ok: true,
-    jpy: v6Num(jpyRaw, true), sox: v6Num(soxRaw, true),
-    dgs2: v6Num(dgs2Raw, false),
-    bActive: v6Active(bState, bRemain), h3Active: v6Active(h3State, h3Remain),
-    bState, h3State, bRemain, h3Remain,
-    finalPos: find(/v6.*最終部位|最終部位/i),
-    dataDate: find(/資料日期|觀測日|資料日/i),
-    updated: find(/更新時間/i),
-  };
+  for (const r of (rows || [])) {
+    const k = String(r?.[0] ?? '').trim();
+    if (!k) continue;
+    if (kv.has(k)) return null; // 不接受有歧義的同名欄位
+    kv.set(k, String(r?.[1] ?? '').trim());
+  }
+  // 指定完整欄位名稱，而非包含 ticker 的第一行（通常是資料日期或收盤價）。
+  const num = k => v6Num(kv.get(k));
+  const jpy = num('B_USDJPY_10日變化%');
+  const sox = num('B_SOX_10日變化%');
+  const dgs2 = num('H3_DGS2_63日變化pp');
+  const bRemain = num('B剩餘天數'), h3Remain = num('H3剩餘天數');
+  const bState = kv.get('B觸發狀態'), h3State = kv.get('H3觸發狀態');
+  const bActive = v6Active(bState, bRemain, 5), h3Active = v6Active(h3State, h3Remain, 20);
+  const pos = num('v6最終部位比例');
+  const finalPos = pos === 1 ? '持有（100%）' : pos === 0.5 ? '半倉（50%）' : pos === 0 ? '空手（0%）' : null;
+  const isoDate = k => /^\d{4}[-/]\d{1,2}[-/]\d{1,2}$/.test(kv.get(k) || '') ? kv.get(k) : null;
+  const jpyDate = isoDate('B_USDJPY資料日期'), soxDate = isoDate('B_SOX資料日期'), h3Date = isoDate('H3_DGS2資料日期');
+  const dataDate = isoDate('評估台股日');
+  // 不完整或異常資料顯示待更新，絕不將日期、錯誤字串、其他分頁當作正式訊號。
+  if ([jpy, sox, dgs2, bActive, h3Active, finalPos, jpyDate, soxDate, h3Date, dataDate].some(v => v === null) ||
+      Math.abs(jpy) > 100 || Math.abs(sox) > 100 || Math.abs(dgs2) > 30) return null;
+  return {ok:true, jpy, sox, dgs2, bActive, h3Active, bState, h3State, bRemain, h3Remain,
+    finalPos, jpyDate, soxDate, h3Date, dataDate, updated:kv.get('更新時間') || null};
 }
 /* v6 部位判斷：v5 空手→空手；v5 持有＋H3 觸發期→空手（H3 優先）；
    v5 持有＋B 觸發期→半倉；其餘持有。 */
@@ -966,20 +963,23 @@ function renderV6Cards(v6) {
     set('blk-v6pos', '資料待更新', '國際風險資料未取得前，暫依原策略部位顯示', 'safe');
     return;
   }
-  const dateTxt = [v6.dataDate ? '資料日期 ' + v6.dataDate : '',
-                   v6.updated ? '更新 ' + v6.updated : ''].filter(Boolean).join('｜');
+  const updatedTxt = v6.updated ? '更新 ' + v6.updated : '';
+  const dateTxt = [v6.dataDate ? '評估日 ' + v6.dataDate : '', updatedTxt].filter(Boolean).join('｜');
+  const bDateTxt = ['日圓 ' + v6.jpyDate, '費半 ' + v6.soxDate, updatedTxt].filter(Boolean).join('｜');
+  const h3DateTxt = ['利率 ' + v6.h3Date, updatedTxt].filter(Boolean).join('｜');
   // B 距離：兩條件都要達標，距離以未達標條件中較遠者為準（百分點）。
   const jpyGap = v6.jpy === null ? null : v6.jpy - (-2.5);
   const soxGap = v6.sox === null ? null : v6.sox - (-7);
+  const gapText = gap => gap < 0 ? '已越過門檻 ' + (-gap).toFixed(2) + ' 個百分點'
+    : gap === 0 ? '剛到門檻，仍須跌破' : '還差 ' + gap.toFixed(2) + ' 個百分點';
   const bDist = (jpyGap === null || soxGap === null) ? '距離待資料'
-    : (jpyGap < 0 && soxGap < 0) ? '兩條件皆已越過門檻'
-    : '還差 ' + Math.max(jpyGap, soxGap, 0).toFixed(2) + ' 個百分點（較遠條件）';
+    : '美元兌日圓' + gapText(jpyGap) + '；費半' + gapText(soxGap);
   set('blk-b',
       '美元兌日圓 ' + fmtPct(v6.jpy) + '｜費半 ' + fmtPct(v6.sox),
       '門檻 美元兌日圓10日<-2.5% 且 費半10日<-7%｜' + bDist + '｜' +
         (v6.bActive ? '🔴 風險警報，持有減半' + (v6.bRemain !== null ? '，剩餘 ' + v6.bRemain + ' 個台股交易日' : '')
                     : '未觸發') +
-        (dateTxt ? '｜' + dateTxt : ''),
+        (bDateTxt ? '｜' + bDateTxt : ''),
       v6.bActive ? 'escaping' : 'safe');
   const h3Dist = v6.dgs2 === null ? '距離待資料'
     : v6.dgs2 > 1.0 ? '已越過門檻 ' + (v6.dgs2 - 1.0).toFixed(2) + ' 個百分點'
@@ -989,7 +989,7 @@ function renderV6Cards(v6) {
       '門檻 美國2年期公債殖利率近63筆上升>1個百分點｜' + h3Dist + '｜' +
         (v6.h3Active ? '🔴 利率警報，暫時空手' + (v6.h3Remain !== null ? '，剩餘 ' + v6.h3Remain + ' 個台股交易日' : '')
                      : '未觸發') +
-        (dateTxt ? '｜' + dateTxt : ''),
+        (h3DateTxt ? '｜' + h3DateTxt : ''),
       v6.h3Active ? 'escaping' : 'safe');
   set('blk-v6pos',
       v6.finalPos || '—',
