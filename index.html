@@ -37,6 +37,16 @@ button:hover{background:var(--bg2)}
 .sig-protect{border:.5px solid var(--border);border-left:3px solid var(--gold);border-radius:var(--rl);background:var(--bg2);padding:10px 14px;margin-bottom:.75rem;font-size:11px;line-height:1.65;color:var(--text2)}
 .sig-protect b{color:var(--text);font-size:12px}
 .sig-protect ul{margin:4px 0 0;padding-left:16px}
+.market-guide{font-family:inherit;font-size:12px;line-height:1.65;color:var(--text2);background:var(--bg2);border:1px solid var(--border);border-radius:var(--rl);padding:12px 14px;margin:0 0 .75rem;min-width:0;overflow-wrap:anywhere}
+.market-guide p{margin:0 0 8px}
+.market-guide-perf{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0}
+.market-guide-stat{padding:8px 10px;border:1px solid var(--border);border-radius:var(--r);background:var(--bg);min-width:0}
+.market-guide-stat b{display:block;font-size:11px;font-weight:600;color:var(--text2);margin-bottom:3px}
+.market-guide-stat strong{font-size:16px;line-height:1.3;font-weight:600;font-variant-numeric:tabular-nums;color:var(--text)}
+.market-guide-stat.improved strong{color:var(--green)}
+.market-guide-stat span{display:block;font-size:11px;margin-top:2px}
+.market-guide .market-guide-note{font-size:11px;line-height:1.55;margin:0;color:var(--text2)}
+@media(max-width:360px){.market-guide-perf{grid-template-columns:1fr}}
 
 /* ── 進場標的判斷：強勢股延續率 ── */
 #blk-4{--regime-ink:#475569;--regime-tint:#f1f5f9;--regime-border:#94a3b8;background:var(--regime-tint);border:1.5px solid var(--regime-border);border-left:5px solid var(--regime-ink);padding:14px 18px;margin-bottom:13px;display:grid;grid-template-columns:minmax(0,1fr) minmax(220px,0.85fr);gap:12px 28px;align-items:center;min-width:0}
@@ -370,8 +380,15 @@ th.hist-col{background:rgba(232,150,10,.06);border-left:.5px dashed var(--border
     </div>
     <div class="regime-note">只判斷進場標的；實際進出場時機仍依原有買賣訊號。</div>
   </div>
-  <div class="section-label">正式 v6（2026-12-23 生效，v5＋B 日圓去槓桿＋H3 前端急升）｜抄底 逃頂訊號</div>
-  <div class="regime-note">正式 v6＝v5（均線聯集＋四訊號：實質利率／M2／repo／TECL 未還原）＋B 日圓去槓桿＋H3 前端急升，2026-12-23 起取代 v5；歷史段（2026-12-22 以前）為 v5。回測 B+H3 年化 23.39%／最大回撤 -16.36%，v5 年化 21.97%／最大回撤 -21.30%。四訊號皆為美國資料，台灣時間晚上至隔日清晨發布；亮燈後於隔日（下一個台股交易日）08:30 開盤前通知，並以隔日收盤價成交計算。歷史回測已按此時序對齊（美國觀測日後第一個台股交易日收盤生效）。</div>
+  <div class="section-label">市場進出場預警｜買進・減碼・觀望</div>
+  <div class="market-guide">
+    <p>綜合股價趨勢、資金流向及國際市場風險，協助判斷買進、減碼或暫時觀望的時機。自 2026/12/23 起，新增日圓與美國短期利率風險防護；此前的歷史交易紀錄維持原策略。</p>
+    <div class="market-guide-perf" aria-label="歷史回測績效比較">
+      <div class="market-guide-stat"><b>原策略｜歷史年化報酬</b><strong>21.97%</strong><span>最大回撤 −21.30%</span></div>
+      <div class="market-guide-stat improved"><b>強化後｜歷史年化報酬</b><strong>23.39%</strong><span>最大回撤 −16.36%</span></div>
+    </div>
+    <p class="market-guide-note">美國四項資金與市場指標通常於台灣夜間至清晨發布；觸發後於下一個台股交易日 08:30 開盤前通知，並以當日收盤價計算模擬成交。歷史回測亦依可用資訊時點計算；不代表實際成交或未來報酬。</p>
+  </div>
   <div class="sig-row">
     <div class="sig safe" id="blk-0">
       <div class="sig-name" id="blk-0-name">實質利率（SOFR-CPI）</div>
@@ -394,35 +411,35 @@ th.hist-col{background:rgba(232,150,10,.06);border-left:.5px dashed var(--border
       <div class="sig-hint" id="blk-3-hint">&lt;0.5 抄底｜&gt;2.0 逃頂</div>
     </div>
   </div>
-  <div class="section-label">v6 新增訊號｜B 日圓去槓桿・H3 前端急升（H3 優先於 B）</div>
+  <div class="section-label">國際市場風險防護｜減碼・暫時空手</div>
   <div class="sig-row">
     <div class="sig safe" id="blk-b">
-      <div class="sig-name">B 日圓去槓桿（USDJPY 10日跌&gt;2.5% 且 SOX 10日跌&gt;7%）</div>
+      <div class="sig-name">日圓升值與科技股急跌</div>
       <div class="sig-val" id="blk-b-val"><span class="spin"></span></div>
-      <div class="sig-hint" id="blk-b-hint">邊緣觸發持有減半 5 個台股交易日（日圓落後 8 曆日）</div>
+      <div class="sig-hint" id="blk-b-hint">美元兌日圓 10 日跌逾 2.5%、費半跌逾 7%，首次觸發減半 5 個交易日（日圓資料延後 8 曆日）</div>
     </div>
     <div class="sig safe" id="blk-h3">
-      <div class="sig-name">H3 前端急升（DGS2 63 觀測升&gt;1.0pp）</div>
+      <div class="sig-name">美國短期利率急升</div>
       <div class="sig-val" id="blk-h3-val"><span class="spin"></span></div>
-      <div class="sig-hint" id="blk-h3-hint">邊緣觸發強制空手 20 個台股交易日（優先於 B）</div>
+      <div class="sig-hint" id="blk-h3-hint">美國 2 年期公債殖利率近 63 筆上升逾 1 個百分點，首次觸發空手 20 個交易日</div>
     </div>
     <div class="sig safe" id="blk-v6pos">
-      <div class="sig-name">v6 最終部位（追蹤表）</div>
+      <div class="sig-name">綜合建議部位</div>
       <div class="sig-val" id="blk-v6pos-val"><span class="spin"></span></div>
-      <div class="sig-hint" id="blk-v6pos-hint">v5 持有時：H3 觸發期空手、否則 B 觸發期半倉、否則持有</div>
+      <div class="sig-hint" id="blk-v6pos-hint">原策略空手則維持空手；短期利率警報優先，日圓與科技股警報其次</div>
     </div>
   </div>
   <div class="sig-protect">
-    <b>保護機制（正式 v6：v5 寬鬆雙帽四訊號全適用＋B／H3 覆蓋層，H3 優先）</b>
+    <b>如何控制投資風險</b>
     <ul>
       <li><b>抄底（衝）旗標</b>：觸發後強制買入持有，等待基礎策略賣訊解除；期間 0050 自觸發收盤價跌 <b>-15%</b>，停損解除旗標並賣出。</li>
       <li><b>逃頂（逃）旗標</b>：觸發後強制賣出空手，等待基礎策略買訊解除；期間 0050 自觸發收盤價漲 <b>+15%</b>，追買解除旗標並買回。</li>
       <li><b>旗標最長 120 個交易日</b>：到期自動解除，部位回到基礎策略（均線聯集）判斷，不無限期覆蓋。</li>
       <li>衝、逃互斥：新訊號觸發即覆蓋舊旗標；保護解除後回到基礎部位，等待下一個新訊號，不因同一訊號重複觸發。</li>
-      <li>歷史回測：-15%／+15% 停損追買從未觸發，120 日上限曾觸發 1 次但部位不變，績效成本為零（v5 段 +5141.0%／最大回撤 -21.3% 不變）。</li>
-      <li><b>B 日圓去槓桿</b>：USDJPY 10 日跌 &gt;2.5% 且 SOX（費半）10 日跌 &gt;7% 邊緣觸發，v5 持有時減半（半倉）5 個台股交易日；日圓資料落後 8 曆日。</li>
-      <li><b>H3 前端急升</b>：DGS2（2 年期美債殖利率）63 個觀測升 &gt;1.0 個百分點邊緣觸發，強制空手 20 個台股交易日；<b>H3 優先於 B</b>（同時觸發以空手為準）。</li>
-      <li><b>v6 部位</b>：v5 空手→空手；v5 持有＋H3 觸發期→空手；v5 持有＋B 觸發期→半倉；其餘持有。回測 B+H3 年化 23.39%／最大回撤 -16.36%，v5 年化 21.97%／最大回撤 -21.30%。</li>
+      <li>原策略歷史回測中，15% 停損或追買未曾觸發；120 日上限曾觸發一次，但未改變部位與績效（累積報酬 +5141.0%、最大回撤 -21.3%）。</li>
+      <li><b>日圓與科技股風險</b>：美元兌日圓 10 日跌逾 2.5%（日圓升值），且費城半導體指數 10 日跌逾 7%，首次達到條件時，原策略持有部位減半 5 個台股交易日；日圓資料延後 8 曆日使用。</li>
+      <li><b>短期利率風險</b>：美國 2 年期公債殖利率近 63 筆觀測上升逾 1 個百分點，首次達到條件時空手 20 個台股交易日；若兩項風險警報同時觸發，<b>以空手為準</b>。</li>
+      <li><b>綜合部位</b>：原策略空手時不買進；原策略持有且短期利率風險警報有效時空手、日圓與科技股警報有效時減半；其餘維持持有。</li>
     </ul>
   </div>
   <div class="env-row" id="env-row">
@@ -435,7 +452,7 @@ th.hist-col{background:rgba(232,150,10,.06);border-left:.5px dashed var(--border
   <div class="alert0050-head">
     <div class="alert0050-title-wrap">
       <div class="alert0050-title">0050 均線預警與建議操作</div>
-      <span class="alert0050-pill">V4 純聯集</span>
+      <span class="alert0050-pill">均線聯集</span>
       <button type="button" class="alert0050-help" aria-controls="alert0050-info" aria-expanded="false"
         onmouseenter="showAlert0050Info(this)" onmouseleave="scheduleHideAlert0050Info()"
         onblur="scheduleHideAlert0050Info()" onclick="toggleAlert0050Info(this)">
@@ -445,12 +462,12 @@ th.hist-col{background:rgba(232,150,10,.06);border-left:.5px dashed var(--border
     <div class="alert0050-meta" id="alert0050-meta">
       <span class="alert0050-pill">最新交易日 / 還原收盤（向後還原）：<strong id="a0050-latest-px">—</strong></span>
       <span class="alert0050-pill">策略建議操作：<strong id="a0050-action">—</strong></span>
-      <span class="alert0050-pill" id="a0050-action-basis">判定依據：等待 v6 部位（v5＋B／H3）與延續率</span>
+      <span class="alert0050-pill" id="a0050-action-basis">判定依據：等待綜合部位與強勢股延續率</span>
     </div>
   </div>
-  <div id="alert0050-info" class="info-pop alert0050-pop" role="region" aria-label="V4 訊號規則與績效"
+  <div id="alert0050-info" class="info-pop alert0050-pop" role="region" aria-label="均線訊號規則與績效"
     onmouseenter="cancelHideAlert0050Info()" onmouseleave="hideAlert0050Info()">
-    <div class="alert0050-pop-title">0050 V4 純聯集策略</div>
+    <div class="alert0050-pop-title">0050 均線聯集策略</div>
     <div class="alert0050-pop-item">
       <b>聯集策略由 2 個部分組成</b>
       <p>1. 第一個組成策略：<strong>均線階梯策略</strong><br>2. 第二個組成策略：<strong>趨勢加急跌策略</strong></p>
@@ -481,7 +498,7 @@ th.hist-col{background:rgba(232,150,10,.06);border-left:.5px dashed var(--border
     </div>
     <div class="alert0050-pop-item">
       <b>錯過買賣時如何看提醒</b>
-      <p>V4 持有期間，新的階梯買點經次日確認，或重新連兩日站上 SMA60，會提醒尚未買進者。空手期間，賣出條件重新達到門檻時，會提醒仍持有者。持續超過同一門檻不會每天重報。已跟上部位者無須加碼或重複交易。提醒不計入回測，V5 方向不同時只列出條件。</p>
+      <p>均線聯集持有期間，新的階梯買點經次日確認，或重新連兩日站上 SMA60，會提醒尚未買進者。空手期間，賣出條件重新達到門檻時，會提醒仍持有者。持續超過同一門檻不會每天重報。已跟上部位者無須加碼或重複交易。提醒不計入回測，綜合策略方向不同時只列出條件。</p>
       <b>每日操作流程</b>
       <p>1. 更新今日 0050 還原收盤價、還原最低價，算七條移動平均線、高乖離率、近 60 日最高收盤價；<br>2. 判斷均線階梯策略今日是持有還是空手；<br>3. 判斷趨勢加急跌策略今日是持有還是空手；<br>4. 聯集狀態：任一持有就持有，兩個都空手就空手；<br>5. 最終狀態跟昨天不同，今天收盤前下單買賣全部資金；相同就什麼都不做。</p>
     </div>
@@ -492,10 +509,10 @@ th.hist-col{background:rgba(232,150,10,.06);border-left:.5px dashed var(--border
       <div class="alert0050-perf-note">上表為預警表暖機後（2013 年起）純聯集逐日部位計算；部位變化以訊號當日收盤成交，買進扣手續費 0.0228%、賣出扣手續費 0.0228% 加證交稅 0.1%，空手期間現金年息 1.5%。買進持有未扣成本。並非實際成交績效。</div>
     </div>
   </div>
-  <p id="a0050-status" role="status" style="font-size:11px;color:var(--text2);margin:0 0 8px">載入 V4 逐日資料中…</p>
+  <p id="a0050-status" role="status" style="font-size:11px;color:var(--text2);margin:0 0 8px">載入均線逐日資料中…</p>
   <div class="alert0050-grid">
     <div class="alert0050-box">
-      <div class="alert0050-box-title">V4 收盤部位與預警 <a href="https://docs.google.com/spreadsheets/d/1K0YlWLOhYTBUEOJsoycGPMxzyzZJr1cygH1rON6JxPE/edit?gid=1676958486#gid=1676958486" target="_blank" rel="noopener noreferrer">0050 預警表</a></div>
+      <div class="alert0050-box-title">均線收盤部位與預警 <a href="https://docs.google.com/spreadsheets/d/1K0YlWLOhYTBUEOJsoycGPMxzyzZJr1cygH1rON6JxPE/edit?gid=1676958486#gid=1676958486" target="_blank" rel="noopener noreferrer">0050 預警表</a></div>
       <div class="alert0050-table-wrap">
         <table class="alert0050-table v4-summary">
           <thead><tr><th>策略</th><th>部位</th><th>判斷依據</th></tr></thead>
@@ -504,7 +521,7 @@ th.hist-col{background:rgba(232,150,10,.06);border-left:.5px dashed var(--border
       </div>
     </div>
     <div class="alert0050-box">
-      <div class="alert0050-box-title">最近 10 次均線策略+抄底 逃頂訊號 切換（歷史段 v5，2026-12-23 起 v6）</div>
+      <div class="alert0050-box-title">最近 10 次策略買賣紀錄</div>
       <div class="alert0050-table-wrap" style="max-height:240px;overflow-y:auto">
         <table class="alert0050-table">
           <thead><tr><th>日期</th><th>操作</th><th>價格</th><th>買入／賣出原因</th></tr></thead>
@@ -513,7 +530,7 @@ th.hist-col{background:rgba(232,150,10,.06);border-left:.5px dashed var(--border
       </div>
     </div>
   </div>
-  <div class="a0050-chart" id="a0050-chart" aria-label="0050 K線與買賣訊號（歷史段 v5 聯集加四訊號，2026-12-23 起 v6）">
+  <div class="a0050-chart" id="a0050-chart" aria-label="0050 K線與歷史買賣訊號">
     <div class="a0050-chart-head">
       <div class="a0050-chart-title">0050 日K線｜近 10 次均線買賣＋期間抄底逃頂訊號</div>
       <div class="a0050-chart-controls" id="a0050-chart-controls" hidden>
@@ -527,7 +544,7 @@ th.hist-col{background:rgba(232,150,10,.06);border-left:.5px dashed var(--border
       <span class="alert0050-status-ok">▲ 買進</span>
       <span class="alert0050-status-danger">▼ 賣出</span>
       <span>★ 四訊號觸發／解除（標籤註明訊號名稱：★TECL、★實質利率、★M2、★REPO）</span>
-      <span><i class="a0050-chart-swatch" style="background:rgba(128,128,128,.22);border:1px solid var(--border2)"></i>空手區間（歷史段 v5，2026-12-23 起 v6）</span>
+      <span><i class="a0050-chart-swatch" style="background:rgba(128,128,128,.22);border:1px solid var(--border2)"></i>歷史策略空手區間</span>
     </div>
     <p id="a0050-chart-status" class="a0050-chart-status" role="status">等待已核對行情與訊號…</p>
     <div id="a0050-chart-scroll" class="a0050-chart-scroll" hidden>
@@ -536,7 +553,7 @@ th.hist-col{background:rgba(232,150,10,.06);border-left:.5px dashed var(--border
       </div>
     </div>
     <p id="a0050-chart-readout" class="a0050-chart-readout"></p>
-    <p class="a0050-chart-note">圖表起點涵蓋近 10 次聯集均線買賣（起點再往前 20 個交易日），期間內歷史段為正式 v5（均線聯集＋四訊號：實質利率逃、M2衝、repo逃、TECL未還原衝／逃），2026-12-23 起為正式 v6（v5＋B 日圓去槓桿＋H3 前端急升）；全部買賣與抄底逃頂觸發／解除都標記，★ 後直接標明是哪個四訊號（★TECL、★實質利率、★M2、★REPO）；點按標記看完整買賣原因（含衝／逃、觸發／解除）。歷史歸因至 2026/12/08，之後聯集切換自動標記、新四訊號以追蹤表燈號為準。非實際成交。</p>
+    <p class="a0050-chart-note">圖表顯示近 10 次均線買賣及期間已記錄的抄底、逃頂訊號（向前多保留 20 個交易日）；點按標記可查看買賣原因，★ 表示資金與市場指標觸發或解除。歷史訊號歸因至 2026/12/08，其後均線切換自動標記。2026/12/23 起新增的國際市場風險防護及最新部位，請以上方即時警報與綜合建議為準。圖示非實際成交。</p>
   </div>
 
 </div>
@@ -944,9 +961,9 @@ function renderV6Cards(v6) {
     if (hintEl) hintEl.textContent = hint;
   };
   if (!v6 || !v6.ok) {
-    set('blk-b', 'v6資料待更新', '追蹤表「v6訊號」分頁尚未就緒；門檻 USDJPY 10日跌>2.5% 且 SOX 10日跌>7%，觸發持有減半 5 日', 'safe');
-    set('blk-h3', 'v6資料待更新', '追蹤表「v6訊號」分頁尚未就緒；門檻 DGS2 63 觀測升>1.0pp，觸發強制空手 20 日', 'safe');
-    set('blk-v6pos', 'v6資料待更新', 'v6 資料未取得前，策略建議暫依 v5 部位顯示並註明', 'safe');
+    set('blk-b', '資料待更新', '尚未取得國際市場資料；美元兌日圓 10 日跌逾 2.5% 且費半跌逾 7%，觸發持有減半 5 個交易日', 'safe');
+    set('blk-h3', '資料待更新', '尚未取得利率資料；美國 2 年期公債殖利率近 63 筆上升逾 1 個百分點，觸發空手 20 個交易日', 'safe');
+    set('blk-v6pos', '資料待更新', '國際風險資料未取得前，暫依原策略部位顯示', 'safe');
     return;
   }
   const dateTxt = [v6.dataDate ? '資料日期 ' + v6.dataDate : '',
@@ -958,9 +975,9 @@ function renderV6Cards(v6) {
     : (jpyGap < 0 && soxGap < 0) ? '兩條件皆已越過門檻'
     : '還差 ' + Math.max(jpyGap, soxGap, 0).toFixed(2) + ' 個百分點（較遠條件）';
   set('blk-b',
-      '日圓 ' + fmtPct(v6.jpy) + '｜費半 ' + fmtPct(v6.sox),
-      '門檻 日圓10日<-2.5% 且 費半10日<-7%｜' + bDist + '｜' +
-        (v6.bActive ? '🔴 B 觸發中，持有減半' + (v6.bRemain !== null ? '，剩餘 ' + v6.bRemain + ' 個台股交易日' : '')
+      '美元兌日圓 ' + fmtPct(v6.jpy) + '｜費半 ' + fmtPct(v6.sox),
+      '門檻 美元兌日圓10日<-2.5% 且 費半10日<-7%｜' + bDist + '｜' +
+        (v6.bActive ? '🔴 風險警報，持有減半' + (v6.bRemain !== null ? '，剩餘 ' + v6.bRemain + ' 個台股交易日' : '')
                     : '未觸發') +
         (dateTxt ? '｜' + dateTxt : ''),
       v6.bActive ? 'escaping' : 'safe');
@@ -968,15 +985,15 @@ function renderV6Cards(v6) {
     : v6.dgs2 > 1.0 ? '已越過門檻 ' + (v6.dgs2 - 1.0).toFixed(2) + ' 個百分點'
     : '還差 ' + (1.0 - v6.dgs2).toFixed(2) + ' 個百分點';
   set('blk-h3',
-      v6.dgs2 === null ? '—' : (v6.dgs2 > 0 ? '+' : '') + v6.dgs2.toFixed(2) + 'pp',
-      '門檻 DGS2 63觀測升>1.0pp｜' + h3Dist + '｜' +
-        (v6.h3Active ? '🔴 H3 觸發中，強制空手' + (v6.h3Remain !== null ? '，剩餘 ' + v6.h3Remain + ' 個台股交易日' : '')
+      v6.dgs2 === null ? '—' : (v6.dgs2 > 0 ? '+' : '') + v6.dgs2.toFixed(2) + ' 個百分點',
+      '門檻 美國2年期公債殖利率近63筆上升>1個百分點｜' + h3Dist + '｜' +
+        (v6.h3Active ? '🔴 利率警報，暫時空手' + (v6.h3Remain !== null ? '，剩餘 ' + v6.h3Remain + ' 個台股交易日' : '')
                      : '未觸發') +
         (dateTxt ? '｜' + dateTxt : ''),
       v6.h3Active ? 'escaping' : 'safe');
   set('blk-v6pos',
       v6.finalPos || '—',
-      '追蹤表 v6 最終部位｜v5 持有時 H3 觸發期空手、否則 B 觸發期半倉、否則持有' +
+      '綜合部位｜原策略空手則維持空手；利率警報空手優先，日圓警報減半其次' +
         (dateTxt ? '｜' + dateTxt : ''),
       /半倉/.test(v6.finalPos || '') ? 'charging'
         : /空手/.test(v6.finalPos || '') ? 'escaping'
@@ -1057,20 +1074,20 @@ function renderStrategyRecommendation() {
   if (!el || !basisEl) return;
   if (!STRATEGY_V5) {
     el.textContent = '—';
-    basisEl.textContent = '判定依據：等待 v6 部位（v5＋B／H3）與延續率';
+    basisEl.textContent = '判定依據：等待綜合部位與強勢股延續率';
     return;
   }
-  const v5Text = 'v5 ' + (STRATEGY_V5.holding ? '持有' : '空手') +
+  const v5Text = '原策略' + (STRATEGY_V5.holding ? '持有' : '空手') +
     '（' + STRATEGY_V5.dt + (STRATEGY_V5.holding ? ' 買進：' : ' 賣出：') + STRATEGY_V5.reason + '）';
   const v6 = STRATEGY_V6;
   const v6Pos = v6 && v6.ok
     ? v6Position(STRATEGY_V5.holding, v6.bActive, v6.h3Active)
     : (STRATEGY_V5.holding ? '持有' : '空手');
   const v6Text = v6 && v6.ok
-    ? '正式v6 ' + v6Pos + '（B ' + (v6.bActive ? '觸發中' + (v6.bRemain !== null ? '剩' + v6.bRemain + '日' : '') : '未觸發') +
-      '、H3 ' + (v6.h3Active ? '觸發中' + (v6.h3Remain !== null ? '剩' + v6.h3Remain + '日' : '') : '未觸發') +
+    ? '綜合部位：' + v6Pos + '（日圓與科技股警報：' + (v6.bActive ? '觸發中' + (v6.bRemain !== null ? '剩' + v6.bRemain + '日' : '') : '未觸發') +
+      '、短期利率警報：' + (v6.h3Active ? '觸發中' + (v6.h3Remain !== null ? '剩' + v6.h3Remain + '日' : '') : '未觸發') +
       (v6.finalPos ? '；追蹤表最終部位 ' + v6.finalPos : '') + '）'
-    : '正式v6（v6資料待更新，暫依 v5 部位）';
+    : '國際風險資料待更新，暫依原策略部位';
   const persistText = STRATEGY_PERSIST
     ? '延續率 ' + STRATEGY_PERSIST.pct.toFixed(2) + '% ' +
       (STRATEGY_PERSIST.isTrend ? '≥ 40% 延續' : '< 40% 盤整')
@@ -2254,7 +2271,7 @@ async function runExportExcel(){
 }
 
 
-// ── 0050 V4 純聯集：只讀預警表，不採用最終部位或覆寫欄 ──
+// ── 0050 均線聯集：只讀預警表，不採用最終部位或覆寫欄 ──
 const ALERT0050_SHEET = 'https://docs.google.com/spreadsheets/d/1K0YlWLOhYTBUEOJsoycGPMxzyzZJr1cygH1rON6JxPE/gviz/tq?tqx=out:csv';
 const ALERT0050_CSV = ALERT0050_SHEET + '&gid=81206011&range=A1:W';
 const ALERT0050_META_CSV = ALERT0050_SHEET + '&gid=1676958486&range=A3:B4';
@@ -2490,7 +2507,7 @@ function alert0050ChartMarkers(series, changes) {
       if (!existing.reason.includes('聯集')) existing.reason += '＋' + unionReason;
     } else {
       byDate.set(row.dt, {dt: row.dt, buy: !!row.union, signal: false, signalLabel: '',
-        reason: unionReason + '（v5部位未切換）'});
+        reason: unionReason + '（原策略部位未切換）'});
     }
   }
   return [...byDate.values()].sort((a, b) => a.dt < b.dt ? -1 : a.dt > b.dt ? 1 : 0);
@@ -2566,7 +2583,7 @@ function alert0050ChartReadout(row, rows) {
     '｜原因：' + row.marker.reason : '';
   const count = rows.filter(r => r.marker).length;
   a0050ChartEl('readout').textContent = row.dt + ' ｜ 開 ' + f(row.open) + '　高 ' + f(row.high) + '　低 ' + f(row.low) +
-    '　收 ' + f(row.close) + ' ｜ ' + (row.dt >= '2026/12/23' ? 'v6' : 'v5') + ' ' + (row.union ? '持有' : '空手') + signal +
+    '　收 ' + f(row.close) + ' ｜ ' + '均線聯集：' + (row.union ? '持有' : '空手') + signal +
     '　（圖示 ' + count + ' 個買賣標記，' + rows[0].dt + '～' + rows[rows.length - 1].dt + '）';
 }
 
@@ -2730,9 +2747,9 @@ function v4Follow(series, changes, v5) {
   const conflict = v5 && Boolean(r.union) !== v5.holding;
   const notes = [];
   if (r.union !== p.union) {
-    notes.push('<strong>' + r.dt + ' V4 切換 · ' + action + '</strong>');
+    notes.push('<strong>' + r.dt + ' 均線切換 · ' + action + '</strong>');
   } else {
-    if (change) notes.push('上次 V4 ' + action + ' ' + change.dt + '（' + change.close.toFixed(2) + '）');
+    if (change) notes.push('上次均線聯集 ' + action + ' ' + change.dt + '（' + change.close.toFixed(2) + '）');
     const hits = [];
     if (r.union) {
       if (q) {
@@ -2749,10 +2766,10 @@ function v4Follow(series, changes, v5) {
       }
       if (+r.down === 2) hits.push('急跌連兩日');
     }
-    if (hits.length) notes.push(r.dt + ' <strong>' + (conflict ? 'V4 條件再次成立' : r.union ? '補買提醒 · 尚未買進者' : '補賣提醒 · 仍持有者') + '</strong>｜' + hits.join('、'));
+    if (hits.length) notes.push(r.dt + ' <strong>' + (conflict ? '均線條件再次成立' : r.union ? '補買提醒 · 尚未買進者' : '補賣提醒 · 仍持有者') + '</strong>｜' + hits.join('、'));
     else notes.push(r.dt + ' 維持' + (r.union ? '持有' : '空手') + '，沒有新的' + action + '訊號。');
   }
-  if (conflict) notes.push('<strong>方向不同｜v5（v6 基礎）' + (v5.holding?'持有':'空手') + '</strong>，此區僅顯示 V4，請分開判讀；正式部位以 v6（v5＋B／H3）為準。');
+  if (conflict) notes.push('<strong>方向不同｜原策略' + (v5.holding?'持有':'空手') + '</strong>，此區僅顯示均線聯集；實際策略建議請以上方綜合部位為準。');
   return notes.join('<br>');
 }
 
@@ -2787,7 +2804,7 @@ async function loadAlert0050() {
     const lastV5Trade = [...v5Trades].reverse().find(t => t.dt <= last.dt);
     STRATEGY_V5 = lastV5Trade
       ? {holding: lastV5Trade.buy, dt: lastV5Trade.dt, reason: lastV5Trade.reason}
-      : {holding: false, dt: last.dt, reason: '尚無 v5 買進紀錄'};
+      : {holding: false, dt: last.dt, reason: '尚無策略買進紀錄'};
     renderStrategyRecommendation();
     text('status', '行情與聯集部位已核對；依預警表更新，不代表實際成交。');
     const pos = n => '<strong class="alert0050-status-' + (n ? 'ok' : 'neutral') + '">' + position(n) + '</strong>';
@@ -2845,7 +2862,7 @@ async function loadAlert0050() {
       ? '目前持有策略：' + [last.ladder && '均線階梯', last.trend && '趨勢加急跌'].filter(Boolean).join('、') + '。兩者都空手才賣出。'
       : watch.join('<br>');
     const lines = [
-      ['V4 純聯集', last.union, unionNote + '<br>' + v4Follow(series, changes, STRATEGY_V5)],
+      ['均線聯集', last.union, unionNote + '<br>' + v4Follow(series, changes, STRATEGY_V5)],
       ['均線階梯', last.ladder, ladderBuy + '<br>賣訊（持有時）：' + sellProg + '<br>' + biasLine],
       ['趨勢加急跌', last.trend, trendBuy + '<br>' + trendSell]
     ];
@@ -2861,7 +2878,7 @@ async function loadAlert0050() {
       '</td><td class="alert0050-reason">' +
       (trade.signalLabel ? '★' + trade.signalLabel + '｜' : '') + trade.reason + '</td></tr>'
     ).join('') || '<tr><td colspan="4">此期間無部位切換</td></tr>';
-    el('perf-wrap').innerHTML = '<table class="alert0050-perf-table"><thead><tr><th>比較項目</th><th>V4 純聯集</th><th>買進持有</th></tr></thead><tbody>' +
+    el('perf-wrap').innerHTML = '<table class="alert0050-perf-table"><thead><tr><th>比較項目</th><th>均線聯集</th><th>買進持有</th></tr></thead><tbody>' +
       '<tr><td>總報酬</td><td>' + pct(equity - 1) + '</td><td>' + pct(last.close / first.close - 1) + '</td></tr>' +
       '<tr><td>最大回撤</td><td>' + pct(dd) + '</td><td>' + pct(holdDD) + '</td></tr></tbody></table>' +
       '<div class="alert0050-perf-note">' + first.dt + ' 至 ' + last.dt + '，共 ' + series.length + ' 個交易日</div>';
