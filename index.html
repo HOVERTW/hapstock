@@ -401,9 +401,9 @@ th.hist-col{background:rgba(232,150,10,.06);border-left:.5px dashed var(--border
       <div class="sig-hint" id="blk-1-hint">&gt;9% 抄底</div>
     </div>
     <div class="sig safe" id="blk-2">
-      <div class="sig-name" id="blk-2-name">repo（十億美元）</div>
+      <div class="sig-name" id="blk-2-name">repo WORAL 週三餘額（十億美元）</div>
       <div class="sig-val" id="blk-2-val"><span class="spin"></span></div>
-      <div class="sig-hint" id="blk-2-hint">跨月持續&gt;200b 逃頂</div>
+      <div class="sig-hint" id="blk-2-hint">3週三皆&gt;200b且日≤17 逃頂</div>
     </div>
     <div class="sig safe" id="blk-3">
       <div class="sig-name" id="blk-3-name">TECL / 日100MA</div>
@@ -848,7 +848,7 @@ function toggleElectionInfo(trigger) {
 const SIGNAL_DEFS = [
   { key: '實質利率',       name: '實質利率（SOFR-CPI）', threshold: '<-2.5% 逃頂',       unit: '%',  digits: 2 },
   { key: 'M2 年增率',      name: 'M2 年增率',            threshold: '>9% 抄底',          unit: '%',  digits: 2 },
-  { key: 'repo',           name: 'repo（十億美元）',     threshold: '跨月持續>200b 逃頂', unit: '',   digits: 1 },
+  { key: 'repo',           name: 'repo WORAL 週三餘額（十億美元）', threshold: '3週三皆>200b且日≤17 逃頂', unit: '', digits: 3 },
   { key: 'TECL / 100MA',   name: 'TECL / 日100MA（未還原）', threshold: '<0.5 抄底｜>2.0 逃頂（未還原價）', unit: '',   digits: 3 },
 ];
 function isSheetError(v) {
